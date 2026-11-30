@@ -30,20 +30,20 @@ export class DispatchTable {
      * that is no function are refused with a module error naming the declaration, an unnamed indexer as `[]`, as Nexo names it, the type it stands in where it stands in one, and the key; so is a `behavior` on a
      * declaration that reaches none, one naming no continuous execution of the module, and an event source of a behavior given an implementation or parameters, which DOMQL carries out.
      * A member the evaluator invokes declaring a `behavior` reads the state that behavior offers: its implementation receives the instance running for the environment's owner on its receiver, null where none runs.
-     * Under a manifest `prepare` made of the same contents, Nexo makes none of the checks it records; DOMQL's own checks, those above, are made either way.
+     * Under a manifest `prepare` made of the same contents, which the options give as Nexo's `createModule` takes them, Nexo makes none of the checks it records; DOMQL's own checks, those above, are made either way.
      * @param {string} name The module's name.
      * @param {object} contents What the module declares.
      * @param {import('./Behaviors.mjs').Behaviors} [behaviors] The behaviors running, which a member reading a behavior's state finds its instance among.
-     * @param {object | null} [moduleManifest] A manifest `prepare` made of the module, which Nexo creates it from without the checks it records, or null.
+     * @param {{ manifest?: object | null }} [options] The options Nexo's `createModule` takes, its manifest among them.
      */
-    static createModule(name, contents, behaviors, moduleManifest = null) {
+    static createModule(name, contents, behaviors, options = undefined) {
         // Contents Nexo refuses are left to it, which names what is wrong with them.
         if (contents === null || typeof contents !== 'object' || Array.isArray(contents)) {
-            return nexo.createModule(name, contents);
+            return nexo.createModule(name, contents, options);
         }
 
         const { declared, memberDescriptors, typeDescriptors, sourcesOf } = DispatchTable.#describe(name, contents, behaviors);
-        const module = nexo.createModule(name, declared, moduleManifest === null ? undefined : { manifest: moduleManifest });
+        const module = nexo.createModule(name, declared, options);
 
         // A module keeps its types, and the members of each, in the order they were declared.
         const keep = (declarations, descriptors) => declarations?.forEach((declaration, index) => {
@@ -66,10 +66,11 @@ export class DispatchTable {
 
     /**
      * The manifest Nexo makes of the modules given, each `{ name, contents }` as `createModule` takes them, in the order they are registered: of the contents Nexo is given for each, every check of each module and its
-     * registration made, refusing what `createModule` refuses, so a module `createModule` creates from it makes none of the checks it records.
+     * registration made, refusing what `createModule` refuses, so a module `createModule` creates from it makes none of the checks it records; and of the scripts the options give, as Nexo's `prepare` takes them.
      * @param {{ name: string, contents?: object }[]} modules The modules, in the order they are registered.
+     * @param {{ scripts?: object[] }} [options] The options Nexo's `prepare` takes.
      */
-    static prepare(modules) {
+    static prepare(modules, options = undefined) {
         // What Nexo refuses is left to it, which names what is wrong with it.
         const declaredOf = entry => {
             const contents = entry?.contents;
@@ -77,7 +78,7 @@ export class DispatchTable {
             return contents === null || typeof contents !== 'object' || Array.isArray(contents) ? entry : { ...entry, contents: DispatchTable.#describe(entry.name, contents).declared };
         };
 
-        return nexo.prepare(Array.isArray(modules) ? modules.map(declaredOf) : modules);
+        return nexo.prepare(Array.isArray(modules) ? modules.map(declaredOf) : modules, options);
     }
 
     /**

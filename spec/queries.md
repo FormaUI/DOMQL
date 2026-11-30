@@ -115,7 +115,8 @@ const routed = domql.query("import Forma\nForma.firstKey(routes)", { routes: [{ 
 - **Data is captured as the type:** a structure keeps its data shape, a property the data leaves out is null where its type is nullable, a map binds as a dictionary and a set as a list. Data the type doesn't admit refuses the binding (NEXO2045).
 - **A reference type holds to its contract:** the value belongs to the type, or is null where it is nullable.
 - **Every binding made from the query keeps the types:** `with`'s, an execution's update and a reaction's. The query keeps a copy of them, so a change its caller makes afterwards reaches none.
-- **The options are the bindings':** a declared type that is no string is refused (NEXO2044), and so is an option the bindings take none of (NEXO2048).
+- **A manifest.** `options.manifest` gives a manifest [prepared ahead of time](vocabulary.md#extension-modules-manifests): the text is read from the definition it holds, and the query's resolutions from it, where it holds them. Every query made from the query keeps it, as it keeps the types. A manifest of another shape is refused with Nexo's `NEXO4566`.
+- **The options are the bindings', and the manifest:** a declared type that is no string is refused (NEXO2044), and so is an option neither takes (NEXO2048).
 
 With the first bindings, the result is the following: an object expression following the null `panel` is null, and `ids` is the empty list.
 

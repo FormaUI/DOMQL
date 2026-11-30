@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { DomqlQuery } from '#domql/dom/DomqlQuery.mjs';
 import { domql } from '#domql/domql.js';
-import { NexoError } from '@formaui-net/nexo';
+import { nexo, NexoError } from '@formaui-net/nexo';
 import { ParsedTexts } from '#nexo/language/ParsedTexts.mjs';
+import { ModuleManifest } from '#domql/dom/ModuleManifest.mjs';
 
 /** The error a call throws. */
 const getError = call => {
@@ -6409,5 +6410,145 @@ describe('domql executions carried out in one task', () => {
         expect(await third).toBe(true);
         expect(order).toEqual(['first', 'after the first', 'second', 'after the second', 'third', 'after the third']);
         document.body.innerHTML = '';
+    });
+});
+
+describe('domql manifests', () => {
+    // Each test loads its own copy of domql, with a registry of its own.
+    let isolated;
+    let panel;
+    let Manifest;
+    let parse;
+    let resolve;
+
+    /** The instances of the Mark module's continuous execution, `mark(tone)`, in the order they started. */
+    const marks = [];
+    const markContents = () => ({
+        types: [elementExtension('MarkElements', [{
+            name: 'mark', kind: 'function', invokedBy: 'host', requestKind: 'execution', executionMode: 'continuous', arguments: 'positional',
+            parameters: [{ name: 'tone', kind: 'value', type: 'String', required: true }],
+            impl: ({ receiver, args: { tone } }) => {
+                const instance = { receiver, tone, update: () => {}, dispose: () => {} };
+
+                marks.push(instance);
+
+                return instance;
+            },
+        }])],
+    });
+    const scripts = [
+        { script: 'panel.children.count', types: { panel: 'Domql.Element' } },
+        { script: 'import Mark\npanel:mark(tone)', bindings: { tone: 'warm' }, types: { panel: 'Domql.Element' } },
+    ];
+
+    /** The manifest of the Mark module and the scripts, as a host keeps it, as JSON. */
+    const prepare = () => JSON.parse(JSON.stringify(isolated.prepare([{ name: 'Mark', contents: markContents() }], { scripts })));
+
+    beforeEach(async () => {
+        vi.resetModules();
+        ({ domql: isolated } = await import('#domql/domql.js'));
+        ({ Manifest } = await import('#nexo/language/vocabulary/Manifest.mjs'));
+
+        const { Parser } = await import('#nexo/language/Parser.mjs');
+        const { LanguageResolver } = await import('#nexo/language/LanguageResolver.mjs');
+
+        parse = vi.spyOn(Parser.prototype, 'parse');
+        resolve = vi.spyOn(LanguageResolver.prototype, 'resolveDefinition');
+        document.body.innerHTML = '<div id="panel"><b></b><i></i></div>';
+        panel = document.getElementById('panel');
+        marks.length = 0;
+    });
+
+    afterEach(() => {
+        parse.mockRestore();
+        resolve.mockRestore();
+        document.body.innerHTML = '';
+    });
+
+    it('prepares the modules given after DOMQL\'s own, and each script as domql.query reads it, its text read with Domql supplied', () => {
+        const manifest = prepare();
+
+        expect(manifest).toMatchObject({ implementation: nexo.info.versions.implementation });
+        expect(manifest.modules.map(({ name, after }) => [name, after.map(before => before.name)])).toEqual([['Domql', []], ['Mark', ['Domql']]]);
+        // DOMQL's module stands at the digest its own manifest gives it, which it was created under, so a module after it registers without its checks.
+        expect(manifest.modules[0].digest).toBe(ModuleManifest.modules[0].digest);
+        expect(manifest.scripts.map(({ text, imports, resolutions }) => [text, imports, resolutions.map(({ key }) => key)])).toEqual([
+            ['panel.children.count', [{ module: 'Domql' }], ['panel:Domql.Element']],
+            ['import Mark\npanel:mark(tone)', [{ module: 'Domql' }], ['panel:Domql.Element;tone:Nexo.String="warm"']],
+        ]);
+    });
+
+    it('creates and registers a module under its manifest without the checks it records, and reads a query from it, neither parsing its text nor resolving it', () => {
+        const manifest = prepare();
+
+        parse.mockClear();
+        resolve.mockClear();
+
+        const module = isolated.createModule('Mark', markContents(), { manifest });
+
+        isolated.registerModule(module, { manifest });
+
+        expect(Manifest.recordOf(module)?.digest).toBe(manifest.modules[1].digest);
+        expect(isolated.query('panel.children.count', { panel }, { manifest }).evaluate()).toBe(2);
+        isolated.query('import Mark\npanel:mark(tone)', { panel, tone: 'warm' }, { manifest }).run().dispose();
+        expect(isolated.evaluate('panel.children.count', { panel: panel.firstElementChild }, { manifest })).toBe(0);
+        expect(marks.map(({ receiver, tone }) => [receiver, tone])).toEqual([[panel, 'warm']]);
+        expect(parse).not.toHaveBeenCalled();
+        expect(resolve).not.toHaveBeenCalled();
+    });
+
+    it('resolves a query whose bindings the manifest holds no resolution for, and one made without the manifest, as it resolves any', () => {
+        const manifest = prepare();
+
+        isolated.registerModule(isolated.createModule('Mark', markContents(), { manifest }), { manifest });
+        resolve.mockClear();
+
+        const marking = isolated.query('import Mark\npanel:mark(tone)', { panel, tone: 'warm' }, { manifest });
+
+        marking.with({ panel, tone: 'cold' }).run().dispose();
+        expect(resolve).toHaveBeenCalledTimes(1);
+        expect(isolated.query('panel.children.count', { panel }).evaluate()).toBe(2);
+        expect(marks.map(({ tone }) => tone)).toEqual(['cold']);
+    });
+
+    it('registers a module a loader answers under the options it was registered with, and refuses options that are no object', async () => {
+        const manifest = prepare();
+        const entryOf = vi.spyOn(Manifest, 'entryOf');
+
+        try {
+            isolated.registerModuleLoader('Mark', () => isolated.createModule('Mark', markContents(), { manifest }), { manifest });
+            await isolated.loadModulesAsync(['Mark']);
+
+            expect(entryOf.mock.results.map(({ value }) => value?.name)).toEqual(['Mark', 'Mark']);
+        } finally {
+            entryOf.mockRestore();
+        }
+
+        expect(getError(() => isolated.registerModuleLoader('Other', () => null, 'manifest'))).toMatchObject({ kind: 'structure', code: 'DOMQL2013', message: expect.stringContaining("The options the module 'Other' is registered with are an object") });
+    });
+
+    it('creates and resolves everything with every check under a manifest of another implementation, which holds nothing', () => {
+        const manifest = { ...prepare(), implementation: '0.0.0' };
+        const module = isolated.createModule('Mark', markContents(), { manifest });
+
+        isolated.registerModule(module, { manifest });
+        resolve.mockClear();
+
+        expect(Manifest.recordOf(module)).toBeUndefined();
+        expect(isolated.query('panel.children.count', { panel }, { manifest }).evaluate()).toBe(2);
+        expect(resolve).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a script that gives imports of its own and a module declaring observation targets, and leaves to Nexo what Nexo refuses', () => {
+        const targets = { observationTargets: [{ name: 'shelf', resolve: () => null }] };
+
+        expect(getError(() => isolated.prepare([], { scripts: [{ script: 'panel.size', imports: ['Domql'] }] }))).toMatchObject({ kind: 'structure', code: 'DOMQL2021', message: expect.stringContaining('so a script it prepares gives no imports, and script 0 gives them') });
+        expect(getError(() => isolated.prepare([{ name: 'Shelf', contents: targets }]))).toMatchObject({ kind: 'module', code: 'DOMQL4008', location: { module: 'Shelf', declarationKey: 'observationTargets' } });
+        expect(getError(() => isolated.prepare('Mark'))).toMatchObject({ code: 'NEXO4565' });
+        expect(getError(() => isolated.prepare())).toMatchObject({ code: 'NEXO4565' });
+        expect(getError(() => isolated.prepare([], { script: [] }))).toMatchObject({ code: 'NEXO2048' });
+        expect(getError(() => isolated.createModule('Mark', markContents(), { prepared: {} }))).toMatchObject({ code: 'NEXO2048' });
+        expect(getError(() => isolated.query('panel.size', { panel }, { manifest: 'manifest' }))).toMatchObject({ code: 'NEXO4566' });
+        expect(getError(() => isolated.query('panel.size', { panel }, { types: { panel: 'Element' }, manifesto: null }))).toMatchObject({ code: 'NEXO2048' });
     });
 });

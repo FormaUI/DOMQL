@@ -152,12 +152,12 @@ describe('DispatchTable', () => {
         it('creates a module of the same contents under it with none of Nexo\'s checks it records, keeping each host call as the table keeps it, and one of other contents with every check', async () => {
             const { Manifest } = await import('#nexo/language/vocabulary/Manifest.mjs');
             const manifest = DispatchTable.prepare([{ name: 'Domql', contents: BrowserVocabularyDeclarations.contentsOf() }, { name: 'Desk', contents: contents() }]);
-            const module = DispatchTable.createModule('Desk', contents(), undefined, manifest);
+            const module = DispatchTable.createModule('Desk', contents(), undefined, { manifest });
             const [declaration] = module.types[0].members;
 
             expect(Manifest.recordOf(module)?.digest).toBe(manifest.modules[1].digest);
             expect(DispatchTable.get(declaration)).toMatchObject({ requestKind: 'execution', executionMode: 'once', implementation: execute, module: 'Desk', type: 'DeskElements' });
-            expect(Manifest.recordOf(DispatchTable.createModule('Desk', { members: [] }, undefined, manifest))).toBeUndefined();
+            expect(Manifest.recordOf(DispatchTable.createModule('Desk', { members: [] }, undefined, { manifest }))).toBeUndefined();
             expect(Manifest.recordOf(DispatchTable.createModule('Desk', contents()))).toBeUndefined();
         });
 

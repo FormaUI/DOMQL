@@ -106,7 +106,10 @@ class Domql {
     static #browserModule = BrowserModule.create({ behaviors: Domql.#behaviors, mutationObservers: Domql.#mutationObservers, moduleManifest: ModuleManifest });
     static #moduleRegistry = nexo.createRegistry([Domql.#browserModule], { manifest: ModuleManifest });
 
-    /** The loader of each module loaded on request, by its name, which a load asks where the registry holds no module of that name; kept for the instance's life. @type {Map<string, () => unknown>} */
+    /**
+     * The loader of each module loaded on request, by its name, with the options its module is registered with, which a load asks where the registry holds no module of that name; kept for the instance's life.
+     * @type {Map<string, { load: () => unknown, options: object | undefined }>}
+     */
     static #moduleLoaders = new Map();
 
     /** The load of each module under way, by its name, which every load asking for that module meanwhile shares; released as it settles, so a failed one is asked of its loader again. @type {Map<string, Promise<void>>} */
@@ -148,12 +151,13 @@ class Domql {
      * A query object of another DOMQL instance is refused, with how to make it here from its definition.
      * @param {string | object} source The request's text, or its definition.
      * @param {Record<string, unknown>} [bindings] The values supplied by parameter name.
-     * @param {{ types?: Record<string, string> }} [options] The bindings' options, as Nexo's `createBindings` takes them: `types` declares a top-level binding's type by its notation, which every binding of the query keeps.
+     * @param {{ types?: Record<string, string>, manifest?: object | null }} [options] The bindings' options, as Nexo's `createBindings` takes them: `types` declares a top-level binding's type by its notation, which every binding of the query keeps;
+     * and `manifest`, a manifest `prepare` made, which the text is read from and the query's resolutions read from where it holds them, every query `with` makes keeping it.
      * @returns {DomqlQuery}
      */
     static query(source, bindings = {}, options = undefined) {
         if (typeof source === 'string') {
-            const definition = nexo.parse(source, { imports: Domql.#imports });
+            const definition = nexo.parse(source, { imports: Domql.#imports, manifest: Domql.#manifestOf(options) });
 
             return new DomqlQuery(definition, Domql.#bind(bindings, options), Domql.#operations, bindings, Domql.#keep(options));
         }
@@ -190,19 +194,64 @@ class Domql {
     }
 
     /**
-     * Creates a module from the vocabulary it declares, each declaration that runs code carrying its implementation, keeping each host call's request kind, execution mode and implementation in DOMQL's dispatch table.
-     * @param {string} name The module's name.
-     * @param {object} contents What the module declares.
+     * The manifest Nexo makes, ahead of time, of the modules given, each `{ name, contents }` as `createModule` takes them, registered in order after DOMQL's own, every check of each and of its registration made,
+     * refusing what `createModule` and `registerModule` refuse; and of each query `options.scripts` gives, `{ script, bindings, types }`, resolved against them as `query(script, bindings, { types })` resolves it, its text
+     * read with DOMQL's own module supplied. A binding given a type and no value stands for any value of that type that decides nothing. A host keeps the manifest as JSON, and gives it back as `manifest`.
+     * @param {{ name: string, contents: object }[]} modules The modules, in the order they are registered.
+     * @param {{ scripts?: { script: string | object, bindings?: Record<string, unknown>, types?: Record<string, string> }[] }} [options]
      */
-    static createModule(name, contents) {
-        return DispatchTable.createModule(name, contents, Domql.#behaviors);
+    static prepare(modules, options = undefined) {
+        if (Array.isArray(modules)) {
+            modules.forEach(entry => Domql.#refuseObservationTargets(entry?.name, entry?.contents?.observationTargets));
+        }
+
+        // No list of modules is left to Nexo, which refuses it; BrowserModule's own prepare, given none, prepares DOMQL's module alone.
+        return BrowserModule.prepare(modules === undefined ? null : modules, Domql.#withImportsSupplied(options));
     }
 
-    /** Registers a module's vocabulary, which every request resolved afterwards may use; a module declaring observation targets is refused, since DOMQL resolves its own module's alone. */
-    static registerModule(module) {
-        if (module?.observationTargets?.length > 0) {
-            throw NexoError.module('DOMQL4008', `DOMQL resolves the observation targets its own module declares alone, and the module '${module.name}' declares one of its own; its observations observe the receiver, an argument of the member, or window, document, root or roots through one of DOMQL's observation types`, { module: module.name, declarationKey: 'observationTargets' });
+    /**
+     * The options of `prepare`, each script given as text read with DOMQL's own module supplied, as `query` reads it; one that gives imports of its own is refused, since `query` reads none. Options of another shape
+     * are left to Nexo, which names what is wrong with them.
+     */
+    static #withImportsSupplied(options) {
+        if (!Array.isArray(options?.scripts)) {
+            return options;
         }
+
+        const scripts = options.scripts.map((entry, index) => {
+            if (entry === null || typeof entry !== 'object' || typeof entry.script !== 'string') {
+                return entry;
+            }
+
+            if (Object.hasOwn(entry, 'imports')) {
+                throw NexoError.structure('DOMQL2021', `DOMQL reads a query's text with its own module supplied, as domql.query reads it, so a script it prepares gives no imports, and script ${index} gives them`, {});
+            }
+
+            return { ...entry, imports: Domql.#imports };
+        });
+
+        return { ...options, scripts };
+    }
+
+    /**
+     * Creates a module from the vocabulary it declares, each declaration that runs code carrying its implementation, keeping each host call's request kind, execution mode and implementation in DOMQL's dispatch table.
+     * Under the manifest `prepare` made of the same contents, Nexo makes none of the checks it records.
+     * @param {string} name The module's name.
+     * @param {object} contents What the module declares.
+     * @param {{ manifest?: object | null }} [options] The options Nexo's `createModule` takes, its manifest among them.
+     */
+    static createModule(name, contents, options = undefined) {
+        return DispatchTable.createModule(name, contents, Domql.#behaviors, options);
+    }
+
+    /**
+     * Registers a module's vocabulary, which every request resolved afterwards may use; a module declaring observation targets is refused, since DOMQL resolves its own module's alone. A module created under a manifest
+     * `prepare` made, registered under it beside the modules registered before it there, is registered without the checks it records.
+     * @param {object} module A module `createModule` made.
+     * @param {{ manifest?: object | null }} [options] The options Nexo's `registerModule` takes, its manifest among them.
+     */
+    static registerModule(module, options = undefined) {
+        Domql.#refuseObservationTargets(module?.name, module?.observationTargets);
 
         // DOMQL carries a host call out only as its dispatch table keeps it, which a module domql.createModule made holds.
         const unregistered = Domql.#membersOf(module).find(({ declaration }) => declaration?.invokedBy === 'host' && DispatchTable.get(declaration) === undefined);
@@ -213,25 +262,38 @@ class Domql {
             throw NexoError.module('DOMQL4009', `The module '${module.name}' declares the host call '${declaration.name}' without the request it makes; create the module with domql.createModule, which keeps each host call's request kind, execution mode and implementation`, { module: module.name, ...(type === null ? {} : { type }), declaration: declaration.name, declarationKey: 'requestKind' });
         }
 
-        Domql.#moduleRegistry.registerModule(module);
+        Domql.#moduleRegistry.registerModule(module, options);
+    }
+
+    /** Refuses a module declaring observation targets, which DOMQL resolves for its own module alone. */
+    static #refuseObservationTargets(name, targets) {
+        if (Array.isArray(targets) && targets.length > 0) {
+            throw NexoError.module('DOMQL4008', `DOMQL resolves the observation targets its own module declares alone, and the module '${name}' declares one of its own; its observations observe the receiver, an argument of the member, or window, document, root or roots through one of DOMQL's observation types`, { module: name, declarationKey: 'observationTargets' });
+        }
     }
 
     /**
      * Registers the loader of the module of the name given, which `loadModulesAsync` asks for it where this instance holds no module of that name: `load()` answers the module, or a promise of it, and registers nothing
-     * itself. A name that is no module's, a `load` that is no function, and a second loader for one name are refused.
+     * itself, the module it answers registered with the options given, as `registerModule` takes them. A name that is no module's, a `load` that is no function, options that are no object, and a second loader for one
+     * name are refused.
      * @param {string} name The module's name.
      * @param {() => unknown} load Answers the module.
+     * @param {{ manifest?: object | null }} [options] The options its module is registered with.
      */
-    static registerModuleLoader(name, load) {
+    static registerModuleLoader(name, load, options = undefined) {
         if (typeof name !== 'string' || name === '' || typeof load !== 'function') {
             throw NexoError.structure('DOMQL2013', 'A module loader is registered by the name of the module it loads, and is the function that answers that module', {});
+        }
+
+        if (options !== undefined && (options === null || typeof options !== 'object' || Array.isArray(options))) {
+            throw NexoError.structure('DOMQL2013', `The options the module '${name}' is registered with are an object, as domql.registerModule takes them`, {});
         }
 
         if (Domql.#moduleLoaders.has(name)) {
             throw NexoError.structure('DOMQL2013', `A loader of the module '${name}' is registered already, and a module has one loader`, {});
         }
 
-        Domql.#moduleLoaders.set(name, load);
+        Domql.#moduleLoaders.set(name, { load, options });
     }
 
     /**
@@ -288,21 +350,21 @@ class Domql {
         let loading = Domql.#loadingModules.get(name);
 
         if (loading === undefined) {
-            const load = Domql.#moduleLoaders.get(name);
+            const loader = Domql.#moduleLoaders.get(name);
 
-            if (load === undefined) {
+            if (loader === undefined) {
                 return Promise.reject(NexoError.module('DOMQL4015', `The module '${name}' is neither registered nor loaded on request; register it, or a loader of it with domql.registerModuleLoader, before a query that imports it is carried out`, { module: name }));
             }
 
-            loading = Domql.#registerLoadedModuleAsync(name, load).finally(() => Domql.#loadingModules.delete(name));
+            loading = Domql.#registerLoadedModuleAsync(name, loader).finally(() => Domql.#loadingModules.delete(name));
             Domql.#loadingModules.set(name, loading);
         }
 
         return loading;
     }
 
-    /** Asks the loader for its module and registers it, unless this instance came to hold one of its name meanwhile. */
-    static async #registerLoadedModuleAsync(name, load) {
+    /** Asks the loader for its module and registers it with the loader's options, unless this instance came to hold one of its name meanwhile. */
+    static async #registerLoadedModuleAsync(name, { load, options }) {
         let module;
 
         try {
@@ -316,7 +378,7 @@ class Domql {
         }
 
         if (!Domql.#moduleRegistry.moduleNames.includes(name)) {
-            Domql.registerModule(module);
+            Domql.registerModule(module, options);
         }
     }
 
@@ -336,9 +398,20 @@ class Domql {
         return Object.freeze(options.types === undefined ? { ...options } : { ...options, types: Object.freeze({ ...options.types }) });
     }
 
-    /** Binds the values given by parameter name through DOMQL's registry, which every query resolves against, each binding whose type the options declare captured as that type. */
+    /** Binds the values given by parameter name through DOMQL's registry, which every query resolves against, each binding whose type the options declare captured as that type; their manifest is the query's, never the bindings'. */
     static #bind(bindings, options) {
+        if (options !== null && typeof options === 'object' && Object.hasOwn(options, 'manifest')) {
+            const { manifest, ...bindingOptions } = options;
+
+            return Domql.#moduleRegistry.createBindings(bindings, bindingOptions);
+        }
+
         return Domql.#moduleRegistry.createBindings(bindings, options);
+    }
+
+    /** The manifest a query's options give, undefined where they give none. */
+    static #manifestOf(options) {
+        return options !== null && typeof options === 'object' ? options.manifest : undefined;
     }
 
     /** Evaluates the query once, synchronously, answering the part of its result the path reaches. */
@@ -756,7 +829,9 @@ class Domql {
         // A resolution stays current until a registration may change what it recognizes, which Nexo alone can tell.
         if (resolution === undefined || !resolution.isCurrent) {
             try {
-                resolution = Domql.#moduleRegistry.resolve(query.definition, bindings);
+                const manifest = Domql.#manifestOf(DomqlQuery.optionsOf(query));
+
+                resolution = Domql.#moduleRegistry.resolve(query.definition, bindings, manifest === undefined ? undefined : { manifest });
             } catch (error) {
                 throw Domql.#unloadedImportOf(query.definition, error) ?? error;
             }
@@ -1021,18 +1096,27 @@ class Domql {
     }
 }
 
+/** The options a query takes, which an operation run directly is given beside its own. */
+const QUERY_OPTIONS = ['types', 'manifest'];
+
 /**
- * Runs a query directly, in one call, as the query object its text or definition makes with the bindings runs it: the options hold the query's `types` beside the operation's own, which it is given without them, and options that
- * are no object reach the operation as they are, which refuses them.
+ * Runs a query directly, in one call, as the query object its text or definition makes with the bindings runs it: the options hold the query's `types` and `manifest` beside the operation's own, which it is given without
+ * them, and options that are no object reach the operation as they are, which refuses them.
  */
 const carryOut = (source, bindings, options, operate, handler) => {
-    if (options === null || typeof options !== 'object' || !Object.hasOwn(options, 'types')) {
+    if (options === null || typeof options !== 'object' || !QUERY_OPTIONS.some(key => Object.hasOwn(options, key))) {
         return operate(Domql.query(source, bindings), options, handler);
     }
 
-    const { types, ...operation } = options;
+    const operation = { ...options };
+    const queryOptions = {};
 
-    return operate(Domql.query(source, bindings, { types }), operation, handler);
+    for (const key of QUERY_OPTIONS.filter(name => Object.hasOwn(options, name))) {
+        queryOptions[key] = options[key];
+        delete operation[key];
+    }
+
+    return operate(Domql.query(source, bindings, queryOptions), operation, handler);
 };
 
 /** The operations that run a query directly, each a query object's own. */
@@ -1058,9 +1142,10 @@ export const domql = Object.freeze({
     executeAsync: async (source, bindings, options) => carryOut(source, bindings, options, AT_ONCE.executeAsync),
     run: (source, bindings, options) => carryOut(source, bindings, options, AT_ONCE.run),
     format: source => Domql.format(source),
-    createModule: (name, contents) => Domql.createModule(name, contents),
-    registerModule: module => Domql.registerModule(module),
-    registerModuleLoader: (name, load) => Domql.registerModuleLoader(name, load),
+    prepare: (modules, options) => Domql.prepare(modules, options),
+    createModule: (name, contents, options) => Domql.createModule(name, contents, options),
+    registerModule: (module, options) => Domql.registerModule(module, options),
+    registerModuleLoader: (name, load, options) => Domql.registerModuleLoader(name, load, options),
     loadModulesAsync: modules => Domql.loadModulesAsync(modules),
     info: Object.freeze({ versions: Object.freeze({ runtime: Versions.runtime, specification: Versions.specification, language: Versions.language }) }),
 });

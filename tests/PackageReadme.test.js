@@ -70,6 +70,7 @@ const examples = [
     { file: '21-module.js', observed: 'reads', answers: [['{ childCount: 3 }']] },
     { file: '37-declared-types.js', observed: 'reads', answers: [["'submit'"]] },
     { file: '31-load-on-request.js', observed: 'reads', answers: [['7']] },
+    { file: '38-prepare-ahead-of-time.js', observed: 'reads', answers: [["'none'"]] },
     { file: '22-execute-once.js', observed: 'reads', answers: [['true']] },
     { file: '23-run-continuously.js', observed: 'printed', answers: [["'gold'"], ["'teal'"], ['undefined']] },
     { file: '36-anchor.js', observed: 'printed', answers: [["'disposed'"]] },

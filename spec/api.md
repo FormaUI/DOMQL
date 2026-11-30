@@ -69,7 +69,7 @@ Each entry point and operation is listed here with what it takes, and the sectio
 
 | Entry point or operation | Meaning |
 | --- | --- |
-| `domql.query(text, bindings?, options?)`, `domql.query(definition, bindings?, options?)` | Makes a query object, binding its parameters, each of the type `options.types` [declares](queries.md#making-a-query-declared-types) for it, as [making a query](queries.md#making-a-query) sets out |
+| `domql.query(text, bindings?, options?)`, `domql.query(definition, bindings?, options?)` | Makes a query object, binding its parameters, each of the type `options.types` [declares](queries.md#making-a-query-declared-types) for it, read from the manifest `options.manifest` gives, as [making a query](queries.md#making-a-query) sets out |
 | `domql.evaluate(text, bindings?, options?)`, and `domql.evaluateAsync`, `domql.watch`, `domql.executeAsync` and `domql.run` alike; `domql.subscribe(text, bindings, handler, options?)` | Runs a query directly, in one call, as the query object `domql.query(text, bindings)` makes runs it, as [two ways to run a query](#api-two-ways-to-run-a-query) sets out; each takes a definition in place of the text too |
 | `query.definition` | The query's immutable definition, without its bindings |
 | `query.with(bindings)` | A new query with the same definition, bound to these bindings, of the types the query declares |
@@ -82,9 +82,10 @@ Each entry point and operation is listed here with what it takes, and the sectio
 | `query.executeAsync(options?)` | Carries out a once execution, answering a promise of its result, as [executing once](executions.md#executions-executing-once) sets out |
 | `query.run(options?)` | Starts a continuous execution, answering a `DomqlExecutionHandle`, as [running continuously](executions.md#executions-running-continuously) sets out |
 | `domql.format(source)` | The canonical text of a text, a definition or a query object, as [formatting](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/spec/runtime/definition.md#definition-canonical-text) sets out |
-| `domql.createModule(name, contents)` | Creates a module from its declarations, each that runs code carrying its implementation, as [extension modules](vocabulary.md#extension-modules) set out |
-| `domql.registerModule(module)` | Registers a module's declarations in the instance's registry, as [extension modules](vocabulary.md#extension-modules) set out |
-| `domql.registerModuleLoader(name, load)` | Registers the loader of a module loaded on request, as [loading a module on request](vocabulary.md#extension-modules-loading) sets out |
+| `domql.prepare(modules, options?)` | Checks modules and queries ahead of time, answering the manifest a host gives back as `manifest`, as [preparing ahead of time](vocabulary.md#extension-modules-manifests) sets out |
+| `domql.createModule(name, contents, options?)` | Creates a module from its declarations, each that runs code carrying its implementation, as [extension modules](vocabulary.md#extension-modules) set out, under the manifest `options.manifest` gives |
+| `domql.registerModule(module, options?)` | Registers a module's declarations in the instance's registry, as [extension modules](vocabulary.md#extension-modules) set out, under the manifest `options.manifest` gives |
+| `domql.registerModuleLoader(name, load, options?)` | Registers the loader of a module loaded on request, as [loading a module on request](vocabulary.md#extension-modules-loading) sets out, its module registered with the options given |
 | `domql.loadModulesAsync(modules)` | Loads and registers every module named that the instance doesn't hold yet, answering a promise, as [loading a module on request](vocabulary.md#extension-modules-loading) sets out |
 | `domql.info` | Which build this is and what it follows, in `versions`: `runtime`, the runtime release version, which the package and the bundle carry, its sources reporting the same; `specification`, the version of DOMQL's specification it follows; and `language`, the language specification version the Nexo runtime it runs on follows, its `nexo.info.versions.language` |
 

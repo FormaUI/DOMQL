@@ -21,11 +21,16 @@ export class BrowserModule {
         return BrowserVocabularyDeclarations.createModule(BrowserModule.#implementationsOf(behaviors, mutationObservers), { moduleManifest });
     }
 
-    /** The manifest Nexo makes of the DOM module, every check of its declarations and of their registration made, which `create` creates it under without those checks. */
-    static prepare() {
+    /**
+     * The manifest Nexo makes of the DOM module, every check of its declarations and of their registration made, which `create` creates it under without those checks; and of the modules given after it, each
+     * `{ name, contents }` as the dispatch table's `createModule` takes them, and the scripts the options give, as the dispatch table's `prepare` makes it of them. What is no list of modules is left to Nexo.
+     * @param {{ name: string, contents?: object }[]} [modules] The modules registered after it, in order.
+     * @param {{ scripts?: object[] }} [options] The options Nexo's `prepare` takes.
+     */
+    static prepare(modules = [], options = undefined) {
         const contents = BrowserVocabularyDeclarations.contentsOf(BrowserModule.#implementationsOf(new Behaviors(), new MutationObservers()));
 
-        return DispatchTable.prepare([{ name: BrowserVocabularyDeclarations.moduleName, contents }]);
+        return DispatchTable.prepare(Array.isArray(modules) ? [{ name: BrowserVocabularyDeclarations.moduleName, contents }, ...modules] : modules, options);
     }
 
     /** The module's implementations, by the key each declaration is carried out under. */

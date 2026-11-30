@@ -37,7 +37,7 @@ A caller's use of the API, refused where it is made.
 | `DOMQL2010` | `env.observe` given a request without a type or a target, or a `notify` that is no function |
 | `DOMQL2011` | `env.frame` given a callback that is no function or a phase neither `write` nor `read`, or in a window without animation frames |
 | `DOMQL2012` | `env.measureUnder` given an element that is none, a class that is no one token, or a `read` that is no function |
-| `DOMQL2013` | `domql.registerModuleLoader` given a name that is no module's, a `load` that is no function, or a name a loader is registered for already |
+| `DOMQL2013` | `domql.registerModuleLoader` given a name that is no module's, a `load` that is no function, options that are no object, or a name a loader is registered for already |
 | `DOMQL2014` | `domql.loadModulesAsync` given neither a query object, a definition, a text nor a list of module names |
 | `DOMQL2015` | A subscription's `reactions` given anything but a list of query objects of the instance |
 | `DOMQL2016` | A watch's `sourceOf` given a path that ends at no list's item |
@@ -45,6 +45,7 @@ A caller's use of the API, refused where it is made.
 | `DOMQL2018` | A subscription given both `throttle` and `reactions` |
 | `DOMQL2019` | A watch's `delay` that is no number above 0, given to a schedule other than `delayed`, or missing from one that is |
 | `DOMQL2020` | A watch's `reportOn` that is no list of paths |
+| `DOMQL2021` | A query `domql.prepare` is given that gives `imports` of its own, since DOMQL reads its text with `Domql` supplied |
 
 <a id="errors-validation"></a>
 

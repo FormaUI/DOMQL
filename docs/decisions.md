@@ -1783,3 +1783,24 @@ Each entry is one of three kinds:
 - **Declined:**
   - Writing the manifest as the bundle is built. The npm package ships the sources, which must hold it.
   - Preparing the module at import. It makes the very checks it would save.
+
+<a id="d116"></a>
+
+## D116 — A host prepares its modules and queries ahead of time
+
+*November 30, 2026*
+
+- **Kind:** Contract; a feature Forma's scripts need, approved with the start-up DOMQL's modules and queries prepare ahead of time.
+- **Decision:**
+  - `domql.prepare(modules, options)` answers the manifest Nexo makes of the modules given, as `domql.createModule` takes them, registered after DOMQL's own, and of the queries `options.scripts` gives, as `domql.query` takes them, each text read with `Domql` supplied.
+  - `domql.createModule`, `domql.registerModule` and `domql.registerModuleLoader` take Nexo's options, `manifest`, and give them to Nexo as they are.
+  - `domql.query` takes `manifest` beside `types`, reads its text from it and its resolutions, and every query `with` makes keeps it. An operation run directly takes it beside `types`.
+  - A query given to `prepare` with `imports` of its own is refused with `DOMQL2021`, since `domql.query` supplies `Domql` and reads none. `prepare` refuses a module declaring observation targets with `DOMQL4008`, as `registerModule` does.
+- **Why:**
+  - Forma's scripts start on every page, and replacing them asks DOMQL to start as fast. Once DOMQL's own module is prepared ([D115](#d115)), a host's modules and its first queries are most of what a start checks.
+  - In Chromium, cold, over four alternating rounds of 11 runs, a host's first query took about 5.6 ms where it took 11.6, and its module, a subscription and a run about 3.2 ms where they took 5.4: 8.8 ms after DOMQL's import, where it was 17.
+  - The manifest is Nexo's, under Nexo's name, so a host reads one contract. DOMQL adds only what it supplies: its own module first, and the import `Domql`.
+- **Declined:**
+  - DOMQL keeping the manifests it is given, so a query names none. A page holding several libraries' manifests would leave DOMQL to choose among them.
+  - Naming the option `moduleManifest`, as DOMQL's own module's is named. DOMQL gives the option to Nexo as it is, under Nexo's name.
+  - Compiling prepared queries to JavaScript. That waits for a measured need, as the start-up's direction set.

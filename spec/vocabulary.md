@@ -1668,6 +1668,34 @@ chart.evaluate();
 - **A module that names another's types** is registered after it, so its loader loads that one first, `await domql.loadModulesAsync(["Gestures"])`, before answering its own.
 - **Not loaded yet.** A request importing a module that has a loader, and is not registered yet, is refused as it is resolved with `DOMQL3007`, located at the import, rather than Nexo's refusal of a module it doesn't know. No operation loads a module itself: an execution would lose the order and the activation of the call that carries it out.
 
+<a id="extension-modules-manifests"></a>
+
+### Preparing modules and queries ahead of time
+
+Each time a page starts, creating and registering a module checks its declarations, and making and resolving a query reads its text and resolves it. A host's build can make those checks once, ahead of time, and give the page what they recorded, a **manifest**, as Nexo's [preparing modules](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/spec/runtime/modules.md#modules-preparing) and [preparing scripts](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/spec/runtime/resolution.md#runtime-preparing-scripts) set out.
+
+```js
+// At build time: the modules a page registers and the queries it makes, checked once.
+const manifest = domql.prepare([{ name: "Charts", contents: charts }], {
+    scripts: [{ script: "import Charts\npanel:palette", types: { panel: "Domql.Element" } }]
+});
+
+// At the page's start, from the manifest the build kept as JSON.
+domql.registerModule(domql.createModule("Charts", charts, { manifest }), { manifest });
+domql.query("import Charts\npanel:palette", { panel }, { manifest }).evaluate();
+```
+
+- **`domql.prepare(modules, options?)`** creates each module given, `{ name, contents }` as `domql.createModule` takes it, and registers it with every check, in the order given, after DOMQL's own. It refuses what `domql.createModule` and `domql.registerModule` refuse, and what is no list of modules with Nexo's `NEXO4565`.
+- **Its queries.** It resolves each query `options.scripts` gives, `{ script, bindings, types }`, against those modules, as `domql.query(script, bindings, { types })` resolves it, its text read with `Domql` supplied. It refuses what that refuses, and a query that gives `imports` of its own with `DOMQL2021`, since `domql.query` reads none. It answers the manifest, plain data the host keeps as JSON.
+- **A binding given a type and no value** stands for any value of its type that decides nothing, as an element does, so `types: { panel: "Domql.Element" }` prepares the query for every element. A `String` or a `Boolean` decides what a member reads by its value, so one is given its value, and a query bound to another value is resolved as it is carried out.
+- **`manifest` gives it back** to these operations:
+  - `domql.createModule(name, contents, { manifest })` creates a module of the same contents without the checks the manifest records.
+  - `domql.registerModule(module, { manifest })` registers such a module without them, beside the modules registered before it in the manifest.
+  - `domql.registerModuleLoader(name, load, { manifest })` registers the module its loader answers so. Options that are no object are refused with `DOMQL2013`.
+  - `domql.query(text, bindings, { types, manifest })` reads the text from the definition the manifest holds, and each resolution it holds for the bindings, as [making a query](queries.md#making-a-query-declared-types) sets out. An operation run directly takes it beside `types`.
+- **What it holds none of** is checked and resolved as it is without one. DOMQL's own checks of a module's host calls are made either way.
+- **A manifest belongs to its implementation.** One another version of Nexo made holds no module and no query, so everything given it is checked and resolved. A host prepares again at each release of DOMQL, or of Nexo beside it, that it takes.
+
 <a id="extension-modules-host-calls"></a>
 
 ### Host calls DOMQL carries out

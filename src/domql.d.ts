@@ -284,13 +284,15 @@ export interface DomqlBindings {
     [name: string]: unknown;
 }
 
-/** The options a query's bindings take, as Nexo's `createBindings` takes them. */
+/** The options a query takes: those its bindings take, as Nexo's `createBindings` takes them, and the manifest it is read from. */
 export interface DomqlQueryOptions {
     /**
      * The type of each top-level binding it names, by its notation, a module's type qualified where another of its name would hide it, as `{ routes: 'List<Forma.Route>' }`. Data is captured as that type, a map as a
      * dictionary and a set as a list, and a reference holds to the type's contract. Every binding of the query keeps the types, `with`'s, an update's and a reaction's among them.
      */
     readonly types?: Readonly<Record<string, string>>;
+    /** A manifest `domql.prepare` made, which the query's text is read from and its resolutions read from where it holds them, or null; every query `with` makes keeps it. */
+    readonly manifest?: NexoManifest | null;
 }
 
 /**
@@ -717,6 +719,52 @@ export interface DomqlModule {
     readonly observationTargets: readonly DomqlObservationTargetDeclaration[];
 }
 
+/**
+ * What `domql.prepare` answers, Nexo's manifest: plain data a host keeps as JSON and gives back as `manifest`. One that another implementation of Nexo made holds no module and no script, so every module created and
+ * registered under it is checked, and every query resolved.
+ */
+export interface NexoManifest {
+    /** The form of the manifest. */
+    readonly format: number;
+    /** The version of the Nexo implementation that made it. */
+    readonly implementation: string;
+    /** Each module it checked, in the order it registered them: its name, the digest of its contents, and the modules registered before it, by name and digest. */
+    readonly modules: readonly { readonly name: string; readonly digest: string; readonly after: readonly { readonly name: string; readonly digest: string }[] }[];
+    /** Each query it resolved, with its definition and its resolutions, as data. */
+    readonly scripts: readonly object[];
+}
+
+/** The options of an operation that takes a manifest, as Nexo's takes them. */
+export interface DomqlManifestOptions {
+    /** A manifest `domql.prepare` made, whose checks the operation makes no more where it holds what is given, or null. */
+    readonly manifest?: NexoManifest | null;
+}
+
+/** A module `domql.prepare` checks, as `createModule` takes it. */
+export interface DomqlModuleToPrepare {
+    readonly name: string;
+    readonly contents: DomqlModuleContents;
+}
+
+/** A query `domql.prepare` resolves, as `domql.query` takes it, its text read with `Domql` supplied. */
+export interface DomqlQueryToPrepare {
+    /** Its text or its definition. */
+    readonly script: string | DomqlDefinition;
+    /** The values it is bound to. */
+    readonly bindings?: DomqlBindings;
+    /**
+     * The type declared for a binding, by its name, as a notation: one given a value types it, as `domql.query`'s `types` declares one, and one given none stands for any value of its type, as `Domql.Element` stands for every
+     * element; a `String` and a `Boolean` decide by their value, so a binding of either is given its value.
+     */
+    readonly types?: Readonly<Record<string, string>>;
+}
+
+/** The options of `domql.prepare`. */
+export interface DomqlPrepareOptions {
+    /** The queries it resolves against the modules. */
+    readonly scripts?: readonly DomqlQueryToPrepare[];
+}
+
 /** The versions DOMQL reports, which change apart. */
 export interface DomqlVersions {
     /** The DOMQL runtime release version, which the package and the bundle carry. */
@@ -756,12 +804,17 @@ export interface Domql {
     run(source: string | DomqlDefinition, bindings?: DomqlBindings, options?: DomqlQueryOptions & DomqlOperationOptions): DomqlExecutionHandle;
     /** The canonical text of a request, given as its text, its definition or a query object: it parses and checks the structure, writes every import the definition records but `Domql`, which DOMQL supplies, needs no bindings, and formatting what it gives gives that again. */
     format(source: string | DomqlDefinition | DomqlQuery): string;
-    /** Creates a module from the vocabulary it declares, each declaration that runs code carrying its implementation. */
-    createModule(name: string, contents: DomqlModuleContents): DomqlModule;
-    /** Registers a module's vocabulary, which every request resolved afterwards may use. */
-    registerModule(module: DomqlModule): void;
-    /** Registers the loader of a module loaded on request, by the module's name: `load` answers the module, or a promise of it, and registers nothing itself. */
-    registerModuleLoader(name: string, load: () => DomqlModule | Promise<DomqlModule>): void;
+    /**
+     * Checks modules and queries ahead of time, as a host's build does, answering the manifest it keeps as JSON: each module, as `createModule` takes it, created and registered after DOMQL's own with every check, and
+     * each query resolved against them as `domql.query` resolves it, refusing what those refuse. Given back as `manifest`, it spares each operation the checks it records.
+     */
+    prepare(modules: readonly DomqlModuleToPrepare[], options?: DomqlPrepareOptions): NexoManifest;
+    /** Creates a module from the vocabulary it declares, each declaration that runs code carrying its implementation; under the manifest `domql.prepare` made of the same contents, without the checks it records. */
+    createModule(name: string, contents: DomqlModuleContents, options?: DomqlManifestOptions): DomqlModule;
+    /** Registers a module's vocabulary, which every request resolved afterwards may use; one created under a manifest and registered under it, without the checks it records. */
+    registerModule(module: DomqlModule, options?: DomqlManifestOptions): void;
+    /** Registers the loader of a module loaded on request, by the module's name: `load` answers the module, or a promise of it, and registers nothing itself; the module is registered with the options given. */
+    registerModuleLoader(name: string, load: () => DomqlModule | Promise<DomqlModule>, options?: DomqlManifestOptions): void;
     /**
      * Loads every module named that the instance doesn't hold yet, each through its loader, and registers it, settling once each named is registered: those a query object, a definition or a text imports, or those a
      * list names. A load already under way is shared.

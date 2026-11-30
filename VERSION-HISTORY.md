@@ -39,6 +39,13 @@ domql.query('box.size', { box }).watch({ acceptPartialObservation: true }); // t
 const destination = await deliver('destinations', request); // the first subscription's answer, as String?; undefined before, whatever its handler returned
 ```
 
+```js
+const manifest = domql.prepare([{ name: 'Charts', contents }], { scripts: [{ script: 'import Charts\npanel:palette', types: { panel: 'Domql.Element' } }] }); // Charts and its query checked once; a TypeError before, no such function
+
+domql.registerModule(domql.createModule('Charts', contents, { manifest }), { manifest }); // created and registered without the checks the manifest records; each option left unread before
+domql.query('import Charts\npanel:palette', { panel }, { manifest });                    // read from the manifest, neither parsed nor resolved; NEXO2048 before, an option the bindings take none of
+```
+
 DOMQL moves to Nexo's language `1.0.0-preview.3`, by way of `1.0.0-preview.2`, which Nexo's release `1.0.0-preview.4` carries, as [D114](docs/decisions.md#d114) records. Nexo's [language history](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/LANGUAGE-HISTORY.md#v1-0-0-preview-3) sets out its own changes by version; the one below is the one a query meets.
 
 **Vocabulary**
@@ -54,6 +61,7 @@ DOMQL moves to Nexo's language `1.0.0-preview.3`, by way of `1.0.0-preview.2`, w
 **Modules**
 
 - [An event source is answered](spec/behaviors.md#behaviors-answers) where it declares `answers`, the type of the answer: each subscription's handler answers an occurrence with what it returns, or what its promise fulfils with, and `deliver`'s promise fulfils with the first subscription's answer, captured as that type, where it fulfilled with undefined. An answer the type refuses rejects with `DOMQL5025`, and `answers` declared by anything but an event source is refused with `DOMQL4016`, as [D113](docs/decisions.md#d113) records.
+- [Modules and queries are prepared ahead of time](spec/vocabulary.md#extension-modules-manifests): `domql.prepare(modules, { scripts })` checks modules, as `domql.createModule` takes them, registered after DOMQL's own, and resolves queries, as `domql.query` takes them, answering Nexo's manifest. `domql.createModule`, `domql.registerModule`, `domql.registerModuleLoader` and `domql.query` take it as `manifest`, and an operation run directly beside `types`, each sparing the checks it records, as [D116](docs/decisions.md#d116) records. A query given to `prepare` with `imports` of its own is refused with `DOMQL2021`, and a loader's options that are no object with `DOMQL2013`.
 
 **Breaking:**
 

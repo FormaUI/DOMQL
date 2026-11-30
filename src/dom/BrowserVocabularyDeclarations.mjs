@@ -486,7 +486,7 @@ export class BrowserVocabularyDeclarations {
      * @param {{ moduleManifest?: object | null }} [options] The manifest the dispatch table's `prepare` made of the module, or null.
      */
     static createModule(implementations = {}, { moduleManifest = null } = {}) {
-        return DispatchTable.createModule(BrowserVocabularyDeclarations.moduleName, BrowserVocabularyDeclarations.contentsOf(implementations), undefined, moduleManifest);
+        return DispatchTable.createModule(BrowserVocabularyDeclarations.moduleName, BrowserVocabularyDeclarations.contentsOf(implementations), undefined, moduleManifest === null ? undefined : { manifest: moduleManifest });
     }
 
     /** DOMQL's module as its declarations alone, which is enough to resolve a query and carries nothing out. */

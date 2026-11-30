@@ -29,7 +29,8 @@ export class DomqlQuery {
      * @param {object} bindings The values its parameters are bound to, as the registry it is resolved against binds them.
      * @param {QueryOperations} operations What carries its operations out.
      * @param {Record<string, unknown>} values The values given by parameter name, which `bindings` binds.
-     * @param {{ types?: Record<string, string> }} [options] The bindings' options, the types they declare among them, which every binding of this query and of the queries `with` makes from it keeps.
+     * @param {{ types?: Record<string, string>, manifest?: object | null }} [options] The bindings' options, the types they declare among them, which every binding of this query and of the queries `with` makes from it
+     * keeps, and the manifest the query is resolved from where it holds its resolutions.
      */
     constructor(definition, bindings, operations, values, options) {
         this.#definition = definition;
@@ -47,6 +48,11 @@ export class DomqlQuery {
     /** The values a query's parameters are bound to, which DOMQL prepares and evaluates it with; no part of a query object's API, which binds anew through `with`. */
     static bindingsOf(query) {
         return query.#bindings;
+    }
+
+    /** The options the query was made with, its manifest among them, which DOMQL resolves it with; no part of a query object's API. */
+    static optionsOf(query) {
+        return query.#options;
     }
 
     /** Whether the value is a query object itself, as this instance made it, rather than another instance's or anything standing in for one. */

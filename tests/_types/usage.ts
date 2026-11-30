@@ -1,6 +1,6 @@
 // How a TypeScript caller uses DOMQL, which the declarations must accept; the test compiles this file.
 import { domql, NexoError } from '../../src/domql.js';
-import type { DomqlEventArgs, DomqlSubscribeOptions, DomqlFrameOptions, DomqlFrameRequest, DomqlHeldObservation, DomqlMeasureOptions, DomqlChangeOperation, DomqlOperatorImplementationInput, DomqlTypeDeclaration, DomqlDefinition, DomqlDefinitionNode, DomqlEvaluateAsyncOptions, DomqlEventListener, DomqlExecutionHandle, DomqlLiveStateWatch, DomqlLiveStateWatchOptions, DomqlMemberDeclaration, DomqlModule, DomqlModuleContents, DomqlOperationOptions, DomqlQuery, DomqlQueryOptions, DomqlReadOnly, DomqlResolvedDefinition, DomqlResultArgs, DomqlSelectedView, DomqlSelection, DomqlWatch, DomqlWatchOptions } from '../../src/domql.js';
+import type { DomqlEventArgs, DomqlSubscribeOptions, DomqlFrameOptions, DomqlFrameRequest, DomqlHeldObservation, DomqlMeasureOptions, DomqlChangeOperation, DomqlOperatorImplementationInput, DomqlTypeDeclaration, DomqlDefinition, DomqlDefinitionNode, DomqlEvaluateAsyncOptions, DomqlEventListener, DomqlExecutionHandle, DomqlLiveStateWatch, DomqlLiveStateWatchOptions, DomqlManifestOptions, DomqlMemberDeclaration, DomqlModule, DomqlModuleContents, DomqlPrepareOptions, DomqlOperationOptions, DomqlQuery, DomqlQueryOptions, DomqlReadOnly, DomqlResolvedDefinition, DomqlResultArgs, DomqlSelectedView, DomqlSelection, DomqlWatch, DomqlWatchOptions, NexoManifest } from '../../src/domql.js';
 
 const panel = document.createElement('div');
 const controller = new AbortController();
@@ -432,8 +432,25 @@ const lamps: DomqlModuleContents = {
 // @ts-expect-error A module declares its states as members, properties whose result is a Boolean, and no predicates.
 domql.createModule('Tests', { predicates: [] });
 
-// @ts-expect-error A module is created from its contents alone, each declaration carrying its implementation.
-domql.createModule('Metrics', contents, {});
+// A host's build prepares its modules and its queries, and its start gives the manifest back, sparing the checks it records.
+const prepareOptions: DomqlPrepareOptions = { scripts: [{ script: 'import Metrics\npanel.children.count', types: { panel: 'Domql.Element' } }, { script: definition, bindings: { panel } }] };
+const manifest: NexoManifest = domql.prepare([{ name: 'Metrics', contents }], prepareOptions);
+const manifestOptions: DomqlManifestOptions = { manifest };
+const fromManifest: DomqlModule = domql.createModule('Metrics', contents, manifestOptions);
+
+domql.registerModule(fromManifest, { manifest });
+domql.registerModuleLoader('Prepared', () => domql.createModule('Prepared', { types: [] }, { manifest }), { manifest });
+domql.query('import Metrics\npanel.children.count', { panel }, { manifest }).evaluate();
+domql.evaluate('import Metrics\npanel.children.count', { panel }, { manifest, types: { panel: 'Domql.Element' }, owner: 'circuit' });
+domql.query('panel.size', { panel }, { manifest: null });
+
+const manifestKept: string = JSON.stringify(manifest);
+
+// @ts-expect-error A module is created from its contents, under the manifest its options give, which name no other.
+domql.createModule('Metrics', contents, { prepared: manifest });
+
+// @ts-expect-error A prepared query is read with Domql supplied, as domql.query reads it, and gives no imports.
+domql.prepare([], { scripts: [{ script: 'panel.size', imports: ['Domql'] }] });
 
 // @ts-expect-error A reference type says whether a value belongs to it.
 domql.createModule('Partial', { types: [{ name: 'Lamp', kind: 'reference' }] });

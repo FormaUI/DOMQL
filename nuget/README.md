@@ -1077,6 +1077,41 @@ unread.evaluate();
 
 `loadModulesAsync` takes a query, a definition, a text or a list of module names. It loads only the modules the instance doesn't hold yet, and shares a load that is already under way, so call it before every query that may need one. A query that imports a module whose loader hasn't run yet is refused with `DOMQL3007`. Load first even for `run`, which starts its execution before it returns.
 
+### Prepare ahead of time
+
+Creating and registering a module checks its declarations, and a query's text is read and resolved, each time a page starts. Your build can make those checks once, with `domql.prepare`, and give the page what it recorded, a manifest, which spares it the checks:
+
+```js
+const badges = {
+    types: [{
+        name: 'BadgeElements',
+        kind: 'extension',
+        target: 'Domql.Element',
+        members: [{
+            name: 'badge',
+            kind: 'property',
+            result: 'String?',
+            updates: { changes: 'observable', reads: 'fresh', observations: [{ type: 'mutation', of: 'receiver', attributes: ['data-badge'] }] },
+            impl: ({ receiver: element }) => element.getAttribute('data-badge')
+        }]
+    }]
+};
+
+// At build time: the module and the query, checked once, as a manifest kept as JSON.
+const manifest = domql.prepare([{ name: 'Badges', contents: badges }], {
+    scripts: [{ script: 'import Badges\npanel:badge ?? "none"', types: { panel: 'Domql.Element' } }]
+});
+
+// At the page's start: the same module and query, from the manifest.
+domql.registerModule(domql.createModule('Badges', badges, { manifest }), { manifest });
+domql.query('import Badges\npanel:badge ?? "none"', { panel }, { manifest }).evaluate();
+// 'none'
+```
+
+- **A binding given a type and no value** stands for every value of that type, so `types: { panel: 'Domql.Element' }` prepares the query for any element. A `String` or a `Boolean` binding is given its value, since its value decides what a member reads.
+- **Pass the manifest** to `createModule`, `registerModule`, `registerModuleLoader` and `query`, or beside `types` to an operation run directly. Anything the manifest doesn't hold is checked and resolved as usual.
+- **Prepare again with each release.** A manifest another version of Nexo made holds nothing, so everything is checked again until your build makes it anew.
+
 ## Execute once and run continuously
 
 ### Change the page with a built-in execution
