@@ -796,6 +796,8 @@ describe('Behaviors\' occurrences', () => {
             const questions = isolated.query('import Questions\nzone:questions()', { zone }).subscribe((sender, args) => args.value * 2);
 
             await expect(deliver(21)).resolves.toBe(42);
+            // What else the source passes beside the event, as forEach's index, reaches no subscription: each answer is taken.
+            await expect(Promise.all([1, 2].map(deliver))).resolves.toEqual([2, 4]);
             questions.dispose();
         });
     });

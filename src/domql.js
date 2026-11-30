@@ -610,7 +610,8 @@ class Domql {
 
                 const start = Domql.#implementationOf(call);
 
-                return deliver => start({ receiver: call.receiver, args: call.args, env: environment, deliver });
+                // A module's own event source hands each event to deliver alone, as deliver(event), so what else it passes, as forEach's index, reaches no subscription.
+                return deliver => start({ receiver: call.receiver, args: call.args, env: environment, deliver: event => deliver(event) });
             },
             getLocation: pointer => resolution.getLocation(pointer),
             observations: Domql.#getObservations(window),
