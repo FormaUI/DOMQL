@@ -34,7 +34,7 @@ Use these sources rather than inventing scope, status or style rules.
 | `src/dom/` | Evaluation, watches, events, executions, observations, sessions and built-in implementations |
 | `src/snapshots/` | Computing, comparing, dispatching and applying snapshot updates using identity metadata; no DOM access |
 | `tests/` | Tests mirroring the source folders |
-| `scripts/` | Bundling scripts, and the package's file lists and verification |
+| `scripts/` | Bundling scripts, the manifest of DOMQL's own module, and the package's file lists and verification |
 | `spec/` | The specification, one document per subject, indexed by `spec/README.md` |
 | `docs/` | The design, the status overview and the decisions |
 | `VERSION-HISTORY.md` | Each DOMQL version and what it changed |

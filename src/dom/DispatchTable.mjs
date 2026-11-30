@@ -30,16 +30,61 @@ export class DispatchTable {
      * that is no function are refused with a module error naming the declaration, an unnamed indexer as `[]`, as Nexo names it, the type it stands in where it stands in one, and the key; so is a `behavior` on a
      * declaration that reaches none, one naming no continuous execution of the module, and an event source of a behavior given an implementation or parameters, which DOMQL carries out.
      * A member the evaluator invokes declaring a `behavior` reads the state that behavior offers: its implementation receives the instance running for the environment's owner on its receiver, null where none runs.
+     * Under a manifest `prepare` made of the same contents, Nexo makes none of the checks it records; DOMQL's own checks, those above, are made either way.
      * @param {string} name The module's name.
      * @param {object} contents What the module declares.
      * @param {import('./Behaviors.mjs').Behaviors} [behaviors] The behaviors running, which a member reading a behavior's state finds its instance among.
+     * @param {object | null} [moduleManifest] A manifest `prepare` made of the module, which Nexo creates it from without the checks it records, or null.
      */
-    static createModule(name, contents, behaviors) {
+    static createModule(name, contents, behaviors, moduleManifest = null) {
         // Contents Nexo refuses are left to it, which names what is wrong with them.
         if (contents === null || typeof contents !== 'object' || Array.isArray(contents)) {
             return nexo.createModule(name, contents);
         }
 
+        const { declared, memberDescriptors, typeDescriptors, sourcesOf } = DispatchTable.#describe(name, contents, behaviors);
+        const module = nexo.createModule(name, declared, moduleManifest === null ? undefined : { manifest: moduleManifest });
+
+        // A module keeps its types, and the members of each, in the order they were declared.
+        const keep = (declarations, descriptors) => declarations?.forEach((declaration, index) => {
+            const descriptor = descriptors?.[index];
+
+            if (descriptor != null) {
+                DispatchTable.#dispatchDescriptors.set(declaration, descriptor);
+
+                if (descriptor.executionMode === 'continuous') {
+                    DispatchTable.#sources.set(declaration, sourcesOf(declaration.name));
+                }
+            }
+        });
+
+        keep(module.members, memberDescriptors);
+        module.types.forEach((type, index) => keep(type.members, typeDescriptors?.[index]));
+
+        return module;
+    }
+
+    /**
+     * The manifest Nexo makes of the modules given, each `{ name, contents }` as `createModule` takes them, in the order they are registered: of the contents Nexo is given for each, every check of each module and its
+     * registration made, refusing what `createModule` refuses, so a module `createModule` creates from it makes none of the checks it records.
+     * @param {{ name: string, contents?: object }[]} modules The modules, in the order they are registered.
+     */
+    static prepare(modules) {
+        // What Nexo refuses is left to it, which names what is wrong with it.
+        const declaredOf = entry => {
+            const contents = entry?.contents;
+
+            return contents === null || typeof contents !== 'object' || Array.isArray(contents) ? entry : { ...entry, contents: DispatchTable.#describe(entry.name, contents).declared };
+        };
+
+        return nexo.prepare(Array.isArray(modules) ? modules.map(declaredOf) : modules);
+    }
+
+    /**
+     * What the dispatch table keeps of a module's host calls, and the contents Nexo is given without them: each host call's descriptor, by its place among its type's members or the module's, and the event sources
+     * reaching each behavior, refusing what `createModule` refuses.
+     */
+    static #describe(name, contents, behaviors) {
         const location = (type, declaration, declarationKey) => ({ module: String(name), ...(type === null ? {} : { type }), declaration: String(declaration), declarationKey });
         const fail = (code, message, type, declaration, key) => {
             throw NexoError.module(code, message, location(type, declaration, key));
@@ -71,32 +116,16 @@ export class DispatchTable {
             fail('DOMQL4012', `'${unknown.descriptor.behavior}' is no continuous execution the module '${name}' declares, whose running instance a declaration naming it reaches`, unknown.type, unknown.name, 'behavior');
         }
 
-        const module = nexo.createModule(name, {
+        const declared = {
             ...contents,
             ...(memberDescriptors === null ? {} : { members: declarationsOf(contents.members, memberDescriptors) }),
             ...(typeDescriptors === null ? {} : { types: contents.types.map((type, index) => (typeDescriptors[index] === null ? type : { ...type, members: declarationsOf(type.members, typeDescriptors[index]) })) }),
-        });
+        };
 
         // The event sources reaching each behavior, which its occurrences are delivered to by name.
         const sourcesOf = behavior => Object.freeze(new Set(described.filter(({ descriptor }) => descriptor.requestKind === 'subscription' && descriptor.behavior === behavior).map(entry => entry.name)));
 
-        // A module keeps its types, and the members of each, in the order they were declared.
-        const keep = (declarations, descriptors) => declarations?.forEach((declaration, index) => {
-            const descriptor = descriptors?.[index];
-
-            if (descriptor != null) {
-                DispatchTable.#dispatchDescriptors.set(declaration, descriptor);
-
-                if (descriptor.executionMode === 'continuous') {
-                    DispatchTable.#sources.set(declaration, sourcesOf(declaration.name));
-                }
-            }
-        });
-
-        keep(module.members, memberDescriptors);
-        module.types.forEach((type, index) => keep(type.members, typeDescriptors?.[index]));
-
-        return module;
+        return { declared, memberDescriptors, typeDescriptors, sourcesOf };
     }
 
     /** A type's local name, as Nexo names it in a location, without the type parameters a declared name writes after it, as `ListExtensions<T>` writes `T`; null for a name that is no string. */

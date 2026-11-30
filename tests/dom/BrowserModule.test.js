@@ -55,4 +55,18 @@ describe('BrowserModule', () => {
     it('leaves the DOM vocabulary alone declaring, with no implementation to carry anything out', () => {
         expect(declarationsOf(BrowserVocabularyDeclarations.module).filter(declaration => implementationOf(declaration) !== undefined)).toEqual([]);
     });
+
+    it('is created under the manifest its prepare makes as the module it is with every check, carried out alike, and the vocabulary alone is not', async () => {
+        const { Manifest } = await import('#nexo/language/vocabulary/Manifest.mjs');
+        const manifest = BrowserModule.prepare();
+        const created = BrowserModule.create({ moduleManifest: manifest });
+        const namesOf = declared => declarationsOf(declared).map(declaration => [declaration.name, typeof implementationOf(declaration)]);
+
+        expect(manifest.modules).toEqual([{ name: 'Domql', digest: expect.any(String), after: [] }]);
+        expect(Manifest.recordOf(created)?.digest).toBe(manifest.modules[0].digest);
+        expect(Manifest.recordOf(module)).toBeUndefined();
+        expect(namesOf(created)).toEqual(namesOf(module));
+        // A declaration carrying an implementation digests apart from one carrying none, so the vocabulary alone is created with every check.
+        expect(Manifest.recordOf(BrowserVocabularyDeclarations.createModule({}, { moduleManifest: manifest }))).toBeUndefined();
+    });
 });

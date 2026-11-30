@@ -41,7 +41,7 @@ Run the full build from the repository root:
 | `src/dom/` | DOM evaluation, observations, watches, events, executions and the dispatch table of host calls |
 | `src/snapshots/` | Snapshot comparison and updates |
 | `tests/` | Tests arranged to match the source folders |
-| `scripts/` | Bundling scripts |
+| `scripts/` | Bundling scripts, and the one that writes the manifest of DOMQL's own module, `npm run manifest` |
 | `nuget/` | Package project and library guide |
 | `spec/` | The specification, split by subject, with its index |
 | `docs/` | The design and the status overview |
@@ -81,9 +81,10 @@ The simulated DOM does not calculate layout. Run browser tests from the reposito
 
 You can also run `npm run test:browser` from `tests/`, and `npm run test:engines` for the tests run in each engine.
 
-Two details to keep in mind:
+Three details to keep in mind:
 
 - **Module registration persists.** A test that registers a module needs its own `domql` instance. Call `vi.resetModules()` and import it afresh so tests remain independent of execution order.
+- **DOMQL's own module has a manifest.** After a change to its declarations, run `npm run manifest` from the repository root, which writes `src/dom/ModuleManifest.mjs` again; a test fails until it does.
 - **README examples are tested.** When you change an example in the package guide, update its fixture in `tests/_examples/` and the answer `tests/PackageReadme.test.js` expects. The repository README's examples run as they are written.
 
 For performance changes, run `npm run bench` from `tests/` for simulated-DOM benchmarks and `npm run scale` for Chromium workloads: a watch of 1,000 to 100,000 rows, a drag through owned writes, an edit in a large editor, a behavior's deliveries and owners, and transient measurements beside many observers. Name a file to run one workload, as `npm run scale -- dom/OwnedWrites.scale.js`; each reports the machine's load as it ran, its own included, so compare runs made at a low load alone. Compare against a baseline kept in `.sandbox/`, keep gains that repeat beyond measurement noise, and record a conclusion that decides something in the [design](docs/domql-design.md), beside the decision it settles. Report the memory a change retains apart from what it allocates: a bound can slow a case's allocation and still end growth that outlived disposal, as [D84](docs/decisions.md#d84) did. Benchmarks are separate from the build gate.

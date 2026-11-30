@@ -1764,3 +1764,22 @@ Each entry is one of three kinds:
   - Nexo's `1.0.0-preview.3` and `1.0.0-preview.4` check a module, its registration and a script once, ahead of time, and record the checks in a manifest a host keeps. DOMQL's start can't read one from a release without them.
   - The language changes nothing a query relies on: a refusal of `root` says more, and the rest is Nexo's runtime, which DOMQL uses as a host.
 - **Declined:** Waiting for Nexo's next language. Nothing DOMQL needs is waiting there.
+
+<a id="d115"></a>
+
+## D115 — DOMQL creates its own module under a manifest its build makes
+
+*November 30, 2026*
+
+- **Kind:** Implementation, approved with the start-up DOMQL's modules and queries prepare ahead of time.
+- **Decision:**
+  - DOMQL's sources hold `ModuleManifest`, the manifest `nexo.prepare` makes of DOMQL's own module, of the contents its dispatch table gives Nexo.
+  - `scripts/module-manifest.mjs` writes it, run as `npm run manifest`, and a test fails while it differs from the one the module's declarations give.
+  - DOMQL creates its module and its registry under it as it is imported.
+- **Why:**
+  - Every start made the checks of DOMQL's module and of its registration, which its declarations alone decide, so its build can make them once.
+  - In Chromium, cold, over four alternating rounds of 11 runs, DOMQL's import took about 33.5 ms where it took 43. The first query's resolution and the first registrations took about 2 ms more, as Nexo resolves notations as they are first read. A start took about 50.5 ms where it took 58.
+  - Nexo reads a manifest of another implementation as holding no module, so a host that installs a later Nexo beside DOMQL's npm package starts as it did, every check made.
+- **Declined:**
+  - Writing the manifest as the bundle is built. The npm package ships the sources, which must hold it.
+  - Preparing the module at import. It makes the very checks it would save.

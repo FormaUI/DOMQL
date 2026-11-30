@@ -122,10 +122,10 @@ export class BrowserVocabularyDeclarations {
     static moduleName = 'Domql';
 
     /**
-     * DOMQL's module, made as every module DOMQL carries out is, through its dispatch table: its declarations, each carrying the implementation given for it where one is.
+     * The contents of DOMQL's module, as its dispatch table takes them: its declarations, each carrying the implementation given for it where one is.
      * @param {Record<string, Function>} [implementations] The implementations, by the key each declaration is carried out under.
      */
-    static createModule(implementations = {}) {
+    static contentsOf(implementations = {}) {
         // A declaration takes the implementation given under its key, and none where none is given, which leaves it resolved against and never invoked.
         const implementing = (key, declaration) => (implementations[key] === undefined ? declaration : { ...declaration, impl: implementations[key] });
         const observationType = (name, contract, key, rest = {}) => implementing(key, { name, contract, ...rest });
@@ -153,7 +153,7 @@ export class BrowserVocabularyDeclarations {
             requestKind: 'subscription',
         });
 
-        return DispatchTable.createModule(BrowserVocabularyDeclarations.moduleName, {
+        return {
             // A bound value's type: the kind of node it is, or the window. A text or a comment node is none, and is refused as a binding.
             typeOf: value => nodeKindOf(value) ?? (isWindow(value) ? 'Window' : isRange(value) ? 'Range' : null),
 
@@ -476,7 +476,17 @@ export class BrowserVocabularyDeclarations {
                 implementing('document', property('document', 'Document', { updates: updatesOf({ changes: 'constant' }) })),
                 implementing('window', property('window', 'Window', { updates: updatesOf({ changes: 'constant' }) })),
             ],
-        });
+        };
+    }
+
+    /**
+     * DOMQL's module, made as every module DOMQL carries out is, through its dispatch table: its declarations, each carrying the implementation given for it where one is, created under the module manifest given
+     * without the checks it records of the same contents.
+     * @param {Record<string, Function>} [implementations] The implementations, by the key each declaration is carried out under.
+     * @param {{ moduleManifest?: object | null }} [options] The manifest the dispatch table's `prepare` made of the module, or null.
+     */
+    static createModule(implementations = {}, { moduleManifest = null } = {}) {
+        return DispatchTable.createModule(BrowserVocabularyDeclarations.moduleName, BrowserVocabularyDeclarations.contentsOf(implementations), undefined, moduleManifest);
     }
 
     /** DOMQL's module as its declarations alone, which is enough to resolve a query and carries nothing out. */

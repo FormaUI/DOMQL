@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { nexo } from '@formaui-net/nexo';
+import { BrowserVocabularyDeclarations } from '#domql/dom/BrowserVocabularyDeclarations.mjs';
 import { DispatchTable } from '#domql/dom/DispatchTable.mjs';
 
 /** The module error creating a module throws: its code, its message, and where its location says it is. */
@@ -119,5 +121,50 @@ describe('DispatchTable', () => {
         expect(refusalOf([]).code).toBe('NEXO4501');
         expect(refusalOf({ members: {} })).toEqual({ code: 'NEXO4503', module: 'Desk', declarationKey: 'members', message: expect.stringContaining("A module's members are a list") });
         expect(refusalOf({ members: [hostCall({ requestKind: 'execution', executionMode: 'once', result: 'Boolean', updates: { changes: 'constant', reads: 'fresh' } })] })).toEqual({ code: 'NEXO4030', module: 'Desk', declaration: 'mark', declarationKey: 'updates', message: expect.stringContaining('so it declares no updates') });
+    });
+
+    describe('a manifest', () => {
+        const execute = () => true;
+        const contents = () => ({ types: [elementExtension([hostCall({ requestKind: 'execution', executionMode: 'once', result: 'Boolean', impl: execute })])] });
+
+        /** The error a call throws: its code, and where its location says it is. */
+        const failureOf = call => {
+            try {
+                call();
+            } catch (error) {
+                return { code: error.code, ...error.location };
+            }
+
+            throw new Error('The call threw nothing');
+        };
+
+        it('is the one Nexo makes of the contents the table gives it, without the keys it keeps, each module in the order given', async () => {
+            const { Manifest } = await import('#nexo/language/vocabulary/Manifest.mjs');
+            const manifest = DispatchTable.prepare([{ name: 'Domql', contents: BrowserVocabularyDeclarations.contentsOf() }, { name: 'Desk', contents: contents() }]);
+            // Desk as Nexo is given it: its host call without the request kind, the execution mode and the implementation the table keeps.
+            const declared = { types: [elementExtension([{ name: 'mark', kind: 'function', invokedBy: 'host', parameters: [], result: 'Boolean' }])] };
+
+            expect(manifest).toMatchObject({ implementation: nexo.info.versions.implementation, scripts: [] });
+            expect(manifest.modules.map(({ name, after }) => [name, after.map(before => before.name)])).toEqual([['Domql', []], ['Desk', ['Domql']]]);
+            expect(manifest.modules[1].digest).toBe(Manifest.digestOf(declared));
+        });
+
+        it('creates a module of the same contents under it with none of Nexo\'s checks it records, keeping each host call as the table keeps it, and one of other contents with every check', async () => {
+            const { Manifest } = await import('#nexo/language/vocabulary/Manifest.mjs');
+            const manifest = DispatchTable.prepare([{ name: 'Domql', contents: BrowserVocabularyDeclarations.contentsOf() }, { name: 'Desk', contents: contents() }]);
+            const module = DispatchTable.createModule('Desk', contents(), undefined, manifest);
+            const [declaration] = module.types[0].members;
+
+            expect(Manifest.recordOf(module)?.digest).toBe(manifest.modules[1].digest);
+            expect(DispatchTable.get(declaration)).toMatchObject({ requestKind: 'execution', executionMode: 'once', implementation: execute, module: 'Desk', type: 'DeskElements' });
+            expect(Manifest.recordOf(DispatchTable.createModule('Desk', { members: [] }, undefined, manifest))).toBeUndefined();
+            expect(Manifest.recordOf(DispatchTable.createModule('Desk', contents()))).toBeUndefined();
+        });
+
+        it('refuses what creating the module refuses, and leaves what Nexo refuses to Nexo', () => {
+            expect(failureOf(() => DispatchTable.prepare([{ name: 'Desk', contents: { members: [hostCall()] } }]))).toEqual({ code: 'DOMQL4002', module: 'Desk', declaration: 'mark', declarationKey: 'requestKind' });
+            expect(failureOf(() => DispatchTable.prepare('Desk')).code).toBe('NEXO4565');
+            expect(failureOf(() => DispatchTable.prepare([{ name: 'Desk', contents: [] }])).code).toBe('NEXO4501');
+        });
     });
 });

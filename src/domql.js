@@ -11,6 +11,7 @@ import { ExecutionHandle } from './dom/ExecutionHandle.mjs';
 import { DispatchTable } from './dom/DispatchTable.mjs';
 import { FrameSchedule } from './dom/FrameSchedule.mjs';
 import { MutationObservers } from './dom/MutationObservers.mjs';
+import { ModuleManifest } from './dom/ModuleManifest.mjs';
 import { Observations } from './dom/Observations.mjs';
 import { QueryEvaluator } from './dom/QueryEvaluator.mjs';
 import { EventListener } from './dom/EventListener.mjs';
@@ -101,8 +102,9 @@ class Domql {
     /** The mutation observers this instance runs, which a transient measurement drains of the records its own change caused. */
     static #mutationObservers = new MutationObservers();
 
-    static #browserModule = BrowserModule.create({ behaviors: Domql.#behaviors, mutationObservers: Domql.#mutationObservers });
-    static #moduleRegistry = nexo.createRegistry([Domql.#browserModule]);
+    // DOMQL's module and its registry, created under the manifest its build made of the module.
+    static #browserModule = BrowserModule.create({ behaviors: Domql.#behaviors, mutationObservers: Domql.#mutationObservers, moduleManifest: ModuleManifest });
+    static #moduleRegistry = nexo.createRegistry([Domql.#browserModule], { manifest: ModuleManifest });
 
     /** The loader of each module loaded on request, by its name, which a load asks where the registry holds no module of that name; kept for the instance's life. @type {Map<string, () => unknown>} */
     static #moduleLoaders = new Map();

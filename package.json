@@ -26,7 +26,8 @@
         "access": "public"
     },
     "scripts": {
-        "bundle": "node scripts/bundle.mjs"
+        "bundle": "node scripts/bundle.mjs",
+        "manifest": "node scripts/module-manifest.mjs"
     },
     "dependencies": {
         "@formaui-net/nexo": "^1.0.0-preview.4"

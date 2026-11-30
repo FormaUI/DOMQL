@@ -18,6 +18,7 @@ src/dom/EventListener.mjs
 src/dom/ExecutionHandle.mjs
 src/dom/FocusChain.mjs
 src/dom/FrameSchedule.mjs
+src/dom/ModuleManifest.mjs
 src/dom/MutationObservers.mjs
 src/dom/ObservationSession.mjs
 src/dom/Observations.mjs
