@@ -40,7 +40,7 @@ const size = domql.evaluate('panel.size', { panel });
 const panelQuery = domql.query('panel { size = it.size }', { panel });
 const now = panelQuery.evaluate();                 // Its result now.
 const width = panelQuery.select('size', 'width');  // Its width alone: width.evaluate() runs the query and answers it.
-const watch = panelQuery.watch({ signal });        // Its result kept current until the signal aborts.
+const watch = panelQuery.watch({ acceptPartialObservation: true, signal }); // Its result kept current until the signal aborts, but for a transform, which no observer reports.
 ```
 
 Both ways offer the same six operations. Which one a query takes follows from what it does: a query that reads the page is evaluated or watched, one that listens to it is subscribed to, and one that changes it is executed or run.

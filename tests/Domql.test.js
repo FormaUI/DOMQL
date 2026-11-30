@@ -1436,13 +1436,13 @@ describe('domql evaluates', () => {
         });
 
         it('is the same whatever the options, the policy of a watch checked against it each time, and made again for bindings of other types or other selecting values', () => {
-            const query = domql.query('panel?.size', { panel });
+            const query = domql.query('panel?.layoutSize', { panel });
             const before = query.resolve();
 
             expect(query.resolve({ watch: true, acceptPartialObservation: true })).toBe(before);
             expect(query.resolve({ watch: true })).toBe(before);
             expect(() => domql.query('panel.rect', { panel }).resolve({ watch: true })).toThrow(expect.objectContaining({ kind: 'validation', code: 'DOMQL3003', message: expect.stringContaining('accepts partial observation') }));
-            expect(domql.query('panel?.size', { panel: null }).resolve()).not.toBe(before);
+            expect(domql.query('panel?.layoutSize', { panel: null }).resolve()).not.toBe(before);
             expect(domql.query('panel.on(type) { button = it.button }', { panel, type: 'click' }).resolve()).not.toBe(domql.query('panel.on(type) { button = it.button }', { panel, type: 'pointerdown' }).resolve());
         });
 

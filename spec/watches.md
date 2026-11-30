@@ -81,7 +81,7 @@ Every member declares how its result changes, by the categories [Nexo defines](h
 A watch is checked against every member its query may read. A member of a value of `Any` is selected as the query is evaluated, so the watch is checked against every declaration of its name Nexo could select, as Nexo's [candidate declarations](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.1/spec/runtime/resolution.md) overestimate them: a watch over `panel:bag.rect`, where a module's extension member `bag` answers `Any`, takes `acceptPartialObservation`, as one over `panel.rect` does.
 | Derived | A list's `first` or `where` | Allowed wherever what it derives from is. |
 
-A literal is constant, so a watched object expression can carry one: `viewport { kind = "viewport", width = it.size?.width }`.
+A literal is constant, so a watched object expression can carry one: `viewport { kind = "viewport", width = it.layoutSize?.inline }`.
 
 <a id="accepting-partial-observation"></a>
 

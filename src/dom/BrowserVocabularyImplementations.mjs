@@ -29,6 +29,12 @@ const PIXELS = /^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?px$/i;
 /** The media elements. */
 const MEDIA_ELEMENTS = new Set(['audio', 'video']);
 
+/** The elements whose box shows content of their own in place of their children's, laid out as one box whatever their display: replaced elements and form controls, as HTML renders them. */
+const REPLACED_ELEMENTS = new Set(['img', 'video', 'audio', 'canvas', 'iframe', 'embed', 'object', 'input', 'textarea', 'select', 'button', 'progress', 'meter', 'math']);
+
+/** The namespace of SVG's elements. */
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
 /** The platforms whose primary shortcut modifier is Meta, Command on their keyboards, by the name `navigator.userAgentData` gives them. */
 const APPLE_PLATFORMS = new Set(['macOS', 'iOS']);
 
@@ -73,6 +79,8 @@ export class BrowserVocabularyImplementations {
             devicePixelRatio: ({ receiver: window }) => window.devicePixelRatio,
             // The property reads the rectangle against the layout viewport, and rectRelativeTo against the element it is given.
             rect: ({ receiver: element, args: { relativeTo = null } }) => BrowserVocabularyImplementations.#rect(element, relativeTo),
+            // The size layout gives its border box, as the browser's resize observation last measured it, where it is laid out as one box.
+            layoutSize: ({ receiver: element, env: { window }, samples: [size] }) => (size === null || !BrowserVocabularyImplementations.#isLaidOutAsOneBox(element, window) ? null : size),
             size: ({ receiver: element }) => {
                 const rect = BrowserVocabularyImplementations.boxOf(element);
 
@@ -201,6 +209,16 @@ export class BrowserVocabularyImplementations {
     /** Whether the element has a layout box: it is attached and the browser generates a box for it, which it does not for `display: none` or `display: contents`. A box of no size is still a box. */
     static #hasBox(element) {
         return element.isConnected && element.getClientRects().length > 0;
+    }
+
+    /**
+     * Whether the element is laid out as one box, which a resize observer measures: it has a layout box, and isn't an inline box of text and elements, `display: inline` on an element that replaces its content with
+     * none of its own, which flows as fragments a resize observer reports as of no size. An element replaced by what it shows, as an image, a video or a form control, is one box whatever its display, and so is an
+     * SVG element, whose box a resize observer measures as its bounding box.
+     */
+    static #isLaidOutAsOneBox(element, window) {
+        return BrowserVocabularyImplementations.#hasBox(element)
+            && (REPLACED_ELEMENTS.has(element.localName) || element.namespaceURI === SVG_NAMESPACE || window.getComputedStyle(element).display !== 'inline');
     }
 
     /**

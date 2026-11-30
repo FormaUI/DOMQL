@@ -87,6 +87,7 @@ const DOCUMENTS = {
     'spec/vocabulary.md': [
         { about: 'a member of each kind', each: true, context: COMPARED },
         { about: 'scrolling', each: true, context: COMPARED },
+        { about: 'the size layout gives a box', each: true, context: COMPARED },
         { about: 'built-in executions', each: true },
     ],
     'spec/evaluation.md': [],

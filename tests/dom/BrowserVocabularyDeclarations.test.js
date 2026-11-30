@@ -50,10 +50,11 @@ describe('BrowserVocabularyDeclarations', () => {
     it('declares the DOM\'s reference types, the views of an element and the structured types of its measurements and events', () => {
         expect(module.types.map(type => `${type.kind} ${type.name}${type.supertype === undefined ? '' : ` : ${type.supertype}`}${type.abstract ? ', abstract' : ''}`)).toEqual([
             'reference Node, abstract', 'reference Element : Node', 'reference Document : Node', 'reference DocumentFragment : Node', 'reference ShadowRoot : Node', 'reference Window', 'reference Shadow', 'reference Aria', 'reference Range',
-            'structured Size', 'structured Rectangle', 'structured Selection', 'structured DocumentSelection', 'structured Grid', 'structured Scroll', 'structured ScrollAxis', 'structured Playback', 'structured Location', 'structured SizeLimits', 'structured File', 'structured ClipboardContent', 'structured ClipboardEntry', 'structured Listening', 'structured DomEvent', 'structured FocusEvent', 'structured InputEvent', 'structured ClipboardEvent', 'structured CompositionEvent', 'structured ToggleEvent', 'structured AnimationEvent', 'structured PointerEvent', 'structured TouchEvent', 'structured Touch', 'structured WheelEvent', 'structured KeyboardEvent', 'structured DragEvent',
+            'structured Size', 'structured LogicalSize', 'structured Rectangle', 'structured Selection', 'structured DocumentSelection', 'structured Grid', 'structured Scroll', 'structured ScrollAxis', 'structured Playback', 'structured Location', 'structured SizeLimits', 'structured File', 'structured ClipboardContent', 'structured ClipboardEntry', 'structured Listening', 'structured DomEvent', 'structured FocusEvent', 'structured InputEvent', 'structured ClipboardEvent', 'structured CompositionEvent', 'structured ToggleEvent', 'structured AnimationEvent', 'structured PointerEvent', 'structured TouchEvent', 'structured Touch', 'structured WheelEvent', 'structured KeyboardEvent', 'structured DragEvent',
         ]);
         expect(module.types.filter(type => type.kind === 'structured').map(type => `${type.name} { ${type.members.filter(member => member.kind === 'property').map(member => `${member.name}: ${member.result}`).join(', ')} }`)).toEqual([
             'Size { width: Number, height: Number }',
+            'LogicalSize { inline: Number, block: Number }',
             'Rectangle { left: Number, top: Number, right: Number, bottom: Number, width: Number, height: Number }',
             'Selection { start: Number, end: Number }',
             'DocumentSelection { type: String, collapsed: Boolean, rangeCount: Number, anchorElement: Element?, focusElement: Element?, range: Range? }',
@@ -89,7 +90,7 @@ describe('BrowserVocabularyDeclarations', () => {
             'Node.children', 'Node.parent', 'Node.root', 'Node.host', 'Node.first', 'Node.all', 'Node.contains',
             'Element.disabled', 'Element.readonly', 'Element.textEditable', 'Element.focused', 'Element.focusWithin', 'Element.displayed', 'Element.focusable', 'Element.hovered', 'Element.popoverOpen', 'Element.checked', 'Element.indeterminate', 'Element.autofilled',
             'Element.localName', 'Element.classes', 'Element.text', 'Element.html', 'Element.value', 'Element.playback', 'Element.inlineStyle', 'Element.files', 'Element.sizeLimits',
-            'Element.rect', 'Element.clientRect', 'Element.size', 'Element.clientSize', 'Element.scroll', 'Element.grid', 'Element.selection', 'Element.shadow', 'Element.aria', 'Element.direction', 'Element.attached', 'Element.hasChildren', 'Element.hasSelection',
+            'Element.rect', 'Element.clientRect', 'Element.size', 'Element.layoutSize', 'Element.clientSize', 'Element.scroll', 'Element.grid', 'Element.selection', 'Element.shadow', 'Element.aria', 'Element.direction', 'Element.attached', 'Element.hasChildren', 'Element.hasSelection',
             'Element.previousSibling', 'Element.nextSibling', 'Element.index', 'Element.hasPointerCapture',
             'Element[]', 'Element.attribute', 'Element.class', 'Element.style', 'Element.intersects', 'Element.overlaps', 'Element.matches', 'Element.rectRelativeTo', 'Element.closest', 'Element.scrollContainer', 'Element.on',
             'Element.dispatch', 'Element.focus', 'Element.scrollTo', 'Element.scrollBy', 'Element.scrollIntoView', 'Element.showPopover', 'Element.hidePopover', 'Element.showModal', 'Element.capturePointer', 'Element.releasePointer', 'Element.play', 'Element.pause', 'Element.mute', 'Element.unmute', 'Element.markIndeterminate', 'Element.clearIndeterminate', 'Element.replaceValue', 'Element.select', 'Element.ownAttribute', 'Element.ownClass', 'Element.ownStyle', 'Element.ownText', 'Element.ownFileSource', 'Element.close',
@@ -134,7 +135,7 @@ describe('BrowserVocabularyDeclarations', () => {
         const measured = typeMembers.filter(({ member }) => member.updates?.tolerance !== undefined).map(({ type, member }) => `${nameOf(type, member)} within ${member.updates.tolerance}`);
 
         expect(measured).toEqual([
-            'Element.rect within 0.05', 'Element.clientRect within 0.05', 'Element.size within 0.05', 'Element.clientSize within 0.05', 'Element.scroll within 0.05', 'Element.grid within 0.05', 'Element.rectRelativeTo within 0.05',
+            'Element.rect within 0.05', 'Element.clientRect within 0.05', 'Element.size within 0.05', 'Element.layoutSize within 0.05', 'Element.clientSize within 0.05', 'Element.scroll within 0.05', 'Element.grid within 0.05', 'Element.rectRelativeTo within 0.05',
             'Window.size within 0.05', 'Window.scroll within 0.05', 'Range.rect within 0.05',
         ]);
     });
@@ -392,10 +393,10 @@ describe('BrowserVocabularyDeclarations', () => {
             expect([...new Set(named)].sort()).toEqual(module.observationTargets.map(target => target.name).sort());
         });
 
-        it('are maintained only for the member that reads maintained values', () => {
+        it('are maintained only for the members that read maintained values', () => {
             const maintained = evaluated.filter(declaration => declaration.updates.observations.some(observation => registry.getObservationType(observation.type).contract === 'maintained'));
 
-            expect(maintained.map(declaration => declaration.name)).toEqual(['intersects']);
+            expect(maintained.map(declaration => declaration.name)).toEqual(['layoutSize', 'intersects']);
             expect(maintained.every(declaration => declaration.updates.reads === 'maintained')).toBe(true);
         });
     });

@@ -5,6 +5,15 @@ Each release of DOMQL's packages, newest first. The npm package `@formaui-net/do
 - **An entry is dated when its release is cut,** and reads *Unreleased* until then. [Cutting a release](CONTRIBUTING.md#cut-a-release) tags its commit, and its packages are published from that tag.
 - **A change a caller can notice** is listed in the newest entry while it is unreleased. Once it is released, the change opens the next version's entry, and the sources declare that version in the same commit.
 
+<a id="v1-0-0-preview-4"></a>
+
+## `1.0.0-preview.4`
+
+*Unreleased · specification `1.0.0-preview.2` · Nexo language `1.0.0-preview.1` · definition format 38*
+
+- An element's `layoutSize` answers the size layout gives its border box, along its writing mode's axes, `{ inline, block }`, a transform aside, from the browser's resize observer, and a watch follows every change of it.
+- A watch of an element's `size` is refused unless it accepts partial observation, since a transform changes the box as it is drawn with no observer reporting it. Watch `layoutSize`, or accept partial observation.
+
 <a id="v1-0-0-preview-3"></a>
 
 ## `1.0.0-preview.3`

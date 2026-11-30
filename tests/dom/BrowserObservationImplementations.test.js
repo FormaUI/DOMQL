@@ -236,6 +236,92 @@ describe('BrowserObservationImplementations', () => {
         });
     });
 
+    describe('layoutSize', () => {
+        /** A window whose resize observer the test controls: it records what it observes, unobserves and disconnects, with the box it observes. */
+        const createResizeWindow = () => {
+            const fake = {
+                observer: null,
+                ResizeObserver: class {
+                    constructor(callback) {
+                        this.callback = callback;
+                        this.steps = [];
+                        fake.observer = this;
+                    }
+
+                    observe(target, options) {
+                        this.steps.push(['observe', target, options]);
+                    }
+
+                    unobserve(target) {
+                        this.steps.push(['unobserve', target]);
+                    }
+
+                    disconnect() {
+                        this.steps.push(['disconnect']);
+                    }
+                },
+            };
+
+            return fake;
+        };
+
+        const element = document.createElement('div');
+        const start = (fake, notify = () => {}) => BrowserObservationImplementations.implementations.observeLayoutSize({ request: { type: 'layoutSize', target: element, arguments: {} }, notify, env: { window: fake } });
+        const report = (inlineSize, blockSize) => ({ borderBoxSize: [{ inlineSize, blockSize }] });
+
+        it('is pending until the browser first reports the element, and holds the border box of its latest report along its writing mode after', () => {
+            const fake = createResizeWindow();
+            let changes = 0;
+            const observation = start(fake, () => changes++);
+
+            expect(fake.observer.steps).toEqual([['observe', element, { box: 'border-box' }]]);
+            expect(observation.sample()).toEqual({ pending: true, value: null });
+
+            fake.observer.callback([report(10, 20), report(300, 40)]);
+
+            expect(observation.sample()).toEqual({ pending: false, value: { inline: 300, block: 40 } });
+            expect(changes).toBe(1);
+        });
+
+        it('reads a border box an engine reports alone, outside a list', () => {
+            const fake = createResizeWindow();
+            const observation = start(fake);
+
+            fake.observer.callback([{ borderBoxSize: { inlineSize: 50, blockSize: 12 } }]);
+
+            expect(observation.sample()).toEqual({ pending: false, value: { inline: 50, block: 12 } });
+        });
+
+        it('takes a new sample by observing the element again, settling at the report that follows, once for every ask before it, and settles one it waits for as it stops', async () => {
+            const fake = createResizeWindow();
+            const observation = start(fake);
+            const settled = [];
+
+            fake.observer.callback([report(100, 20)]);
+
+            const first = observation.resampleAsync().then(() => settled.push('first'));
+            const second = observation.resampleAsync().then(() => settled.push('second'));
+
+            expect(fake.observer.steps.slice(1)).toEqual([['unobserve', element], ['observe', element, { box: 'border-box' }]]);
+
+            await Promise.resolve();
+            expect(settled).toEqual([]);
+
+            fake.observer.callback([report(120, 20)]);
+            await Promise.all([first, second]);
+
+            expect(settled).toEqual(['first', 'second']);
+            expect(observation.sample()).toEqual({ pending: false, value: { inline: 120, block: 20 } });
+
+            const waiting = observation.resampleAsync();
+
+            observation.stop();
+
+            await expect(waiting).resolves.toBeUndefined();
+            expect(fake.observer.steps.at(-1)).toEqual(['disconnect']);
+        });
+    });
+
     describe('selector', () => {
         /** Starts the observation of what the selector reads in the document, and answers how often it has reported. */
         const observe = selector => {

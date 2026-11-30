@@ -511,8 +511,15 @@ describe('LanguageResolver', () => {
             expect(error.message).toContain("'Element.rect' (which misses a move its own size");
         });
 
+        it('refuses a watch of the size a box is drawn at unless it accepts partial observation, since a transform changes it without resizing the box', () => {
+            const error = failure('DOMQL3003', 'panel.size', { panel }, { watch: true });
+
+            expect(error.message).toContain("'Element.size' (which misses a transform or an animation, its own or an ancestor's");
+            expect(() => resolve('panel.size', { panel }, { watch: true, acceptPartialObservation: true })).not.toThrow();
+        });
+
         it('lets a watch follow what is observable', () => {
-            expect(() => resolve('panel.size', { panel }, { watch: true })).not.toThrow();
+            expect(() => resolve('panel.layoutSize', { panel }, { watch: true })).not.toThrow();
         });
 
         it('lists the declarations a request uses', () => {

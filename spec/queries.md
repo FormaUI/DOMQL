@@ -66,7 +66,7 @@ A caller can take that result once, keep it current as the document changes, or 
 // From text, binding its parameters by name.
 const panelQuery = domql.query(`
     panel {
-        size = it.size,
+        size = it.layoutSize,
         hasFocus = it.focusWithin
     }
 `, { panel });
@@ -165,7 +165,7 @@ The object `domql.query` answers is a query object, whatever it holds, and what 
 `query.select(...path)` answers a selection, a part of the query's result. A selection belongs to the query, as its definition and bindings do, and every operation on it starts work of its own, where a selected view belongs to a running watch, as [sharing a watch](watches.md#sharing-a-watch) sets out. It offers `select(...path)`, `evaluate(options?)`, `evaluateAsync(options?)` and `watch(options?)`. A path holds the names of written fields, of a dictionary's `entries` and a pair's `key` and `value`, and list indices that are not negative; a local is no field, so it is never part of a path.
 
 ```js
-const width = panelQuery.select("size", "width"); // As panelQuery.select("size").select("width").
+const width = panelQuery.select("size", "inline"); // As panelQuery.select("size").select("inline").
 
 const currentWidth = await width.evaluateAsync();
 

@@ -4,7 +4,7 @@
 
 DOMQL is a JavaScript library for querying the DOM, allowing you to read information from a document once or observe it as it changes. This guide takes you from your first query to watching results, handling events and extending the library. Its queries are written in [Nexo](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.1/spec/README.md).
 
-> **Preview:** no breaking redesign is planned, and a version that breaks what the one before it allowed says how to migrate. `formaui-net.DOMQL` is published to NuGet as a pre-release, which you [install by name](#install-and-load). The package distributes a JavaScript ES module; the API in this guide runs in JavaScript. Every example here runs on this preview. The runtime, `1.0.0-preview.3`, implements DOMQL's specification `1.0.0-preview.1` on Nexo's language `1.0.0-preview.1`, definition version 38. [The status overview](https://github.com/FormaUI/DOMQL/blob/main/docs/features-status.md) says what is implemented and what is being built.
+> **Preview:** no breaking redesign is planned, and a version that breaks what the one before it allowed says how to migrate. `formaui-net.DOMQL` is published to NuGet as a pre-release, which you [install by name](#install-and-load). The package distributes a JavaScript ES module; the API in this guide runs in JavaScript. Every example here runs on this preview. The runtime, `1.0.0-preview.4`, implements DOMQL's specification `1.0.0-preview.2` on Nexo's language `1.0.0-preview.1`, definition version 38. [The status overview](https://github.com/FormaUI/DOMQL/blob/main/docs/features-status.md) says what is implemented and what is being built.
 
 ## In this guide
 
@@ -205,7 +205,7 @@ Call `dispose()` when you no longer need updates. It stops the watch's listeners
 
 ### Observation limits
 
-A watch can only respond to changes reported by its members' observations. Some members have gaps: `matches` misses pointer state such as `:hover`, and `rect` can miss position changes that none of its observations detect.
+A watch can only respond to changes reported by its members' observations. Some members have gaps: `matches` misses pointer state such as `:hover`, `rect` can miss position changes that none of its observations detect, and `size` misses a transform, which changes the size a box is drawn at but not its layout. To watch a box's size, watch `layoutSize`, which every change of its layout reports.
 
 Watching a partly observable member requires an explicit option:
 
@@ -797,6 +797,8 @@ panel.scroll {
     atEnd = it.block.offset + it.block.viewport >= it.block.extent - 1
 }
 ```
+
+`rect` and `size` measure the box as it is drawn, its transforms and its ancestors' applied. `layoutSize` is the size layout gives the box, along its writing mode's axes, `inline` and `block`, with any transform left aside, as the browser's resize observer measures it. It is pending until the browser first reports the box, as it lays the page out: `evaluate` fails on it, so read it with `evaluateAsync` or a watch, whose first snapshot waits for that report.
 
 `scrollContainer()` finds the nearest ancestor the user can scroll, across shadow roots and slots, and is null where the window scrolls the element. `sizeLimits` reads the `min-width`, `max-width`, `min-height` and `max-height` a box is kept within, in pixels, each null where it is no length. A watch compares each measurement within a twentieth of a pixel, so a box settling by less reports no change.
 

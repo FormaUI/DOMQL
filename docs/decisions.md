@@ -1697,3 +1697,22 @@ Each entry is one of three kinds:
   - Publishing an npm package of `1.0.0-preview.1` from another commit, which would give a fixed release a package its full gate never built.
   - Waiting for the NuGet package to depend on Nexo's as well, which changes how a .NET application serves the language, and which [consuming the language](features-status.md#consuming-nexo) plans on its own.
   - Moving npm's `latest` to a preview, so the package's page shows it rather than the deprecated placeholder that holds `latest` until 1.0: a pre-release would become the default install, which [FormaUI Versioning's publication](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/packages.md#publication) forbids. npm's page shows the version `latest` names, so it shows the placeholder's deprecation, as `npm install @formaui-net/domql` warns, naming `@preview`.
+
+<a id="d111"></a>
+
+## D111 — `size` is the box as drawn, and `layoutSize` the box as laid out
+
+*November 30, 2026*
+
+- **Kind:** Contract, correcting a fault; a feature Forma's scripts need, as [what 1.0 requires](features-status.md#what-1-0-requires) allows.
+- **Decision:**
+  - `size` stays the border box as it is drawn, transforms applied, as `rect` measures it, and is partly observable. It misses a transform or an animation, its own or an ancestor's, and the size of an inline box.
+  - `layoutSize`, a new member, is the border box as layout gives it, along the writing mode's axes: `LogicalSize { inline, block }`. It reads a maintained observation of its own, `layoutSize`, which samples the browser's resize observation, so it is observable. It is null where the element is laid out as no one box, and pending until the browser's first report. Chromium, Firefox and WebKit each make one for a box of any size, a hidden or a detached element included, as they lay the page out, so an element of a hidden document waits until the document is shown, as one `intersects` reads does.
+- **Why:**
+  - `size` read `getClientRects()`, the box as drawn, but its one observation was the resize observer, which reports the box as laid out. A transform changed `size` with nothing observing it, while the specification called it observable. In Chromium, a watch of `size` stayed at 200×50 after `scale(0.5)`, where a refresh read 100×25.
+  - Forma's stepper reads a box's size from C# to decide whether its steps' names fit. It needs the size layout gives the box, along its writing mode, which no member answered.
+  - A maintained member waits for the browser's first report, so a watch's first snapshot is the size as laid out. A script that read the box as drawn first, then corrected it, sent a wrong size and a second crossing under a transform.
+- **Breaks:** a watch of `size` is refused unless it accepts partial observation (`DOMQL3003`). It migrates by accepting partial observation, or by watching `layoutSize`, where the size as laid out is what it needs.
+- **Declined:**
+  - Making `size` the box as laid out. A synchronous read can't give the untransformed, fractional border box for every box, and `size` would then disagree with `rect`.
+  - A maintained `size`. `evaluate` would answer null for it until the browser's first report, breaking every synchronous read of it.

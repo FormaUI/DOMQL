@@ -36,6 +36,7 @@ export class BrowserObservationImplementations {
             observeMutation: input => BrowserObservationImplementations.#observeMutation(input, mutationObservers),
             observeAttachment: input => BrowserObservationImplementations.#observeAttachment(input, mutationObservers),
             observeIntersection: BrowserObservationImplementations.#observeIntersection,
+            observeLayoutSize: BrowserObservationImplementations.#observeLayoutSize,
             observeMedia: BrowserObservationImplementations.#observeMedia,
             observePixelRatio: BrowserObservationImplementations.#observePixelRatio,
             observeEvents: BrowserObservationImplementations.#observeEvents,
@@ -214,6 +215,62 @@ export class BrowserObservationImplementations {
                     resampling = asked;
                     observer.unobserve(target);
                     observer.observe(target);
+                }
+
+                return resampling.promise;
+            },
+        };
+    }
+
+    /**
+     * The size layout gives an element's border box, along the axes of its writing mode, a transform aside, as the browser's resize observation measures it; pending until its first report, which the browser makes
+     * once it has laid the element out. It takes a new sample by observing the element again, which the browser reports with its next layout, whatever it reported before.
+     */
+    static #observeLayoutSize({ request: { target }, notify, env: { window } }) {
+        let latest = { pending: true, value: null };
+        // The border box a report gives, one for the element's box, in a list as engines give it now, or alone, as some gave it before.
+        const sampleOf = ({ borderBoxSize: sizes }) => {
+            const box = sizes[0] ?? sizes;
+
+            return { pending: false, value: { inline: box.inlineSize, block: box.blockSize } };
+        };
+
+        // The new sample asked for, which the next report answers, or null while none is.
+        let resampling = null;
+        const resampled = () => {
+            resampling?.resolve();
+            resampling = null;
+        };
+        const observer = new window.ResizeObserver(entries => {
+            latest = sampleOf(entries.at(-1));
+            resampled();
+            notify();
+        });
+
+        try {
+            observer.observe(target, { box: 'border-box' });
+        } catch (error) {
+            observer.disconnect();
+
+            throw error;
+        }
+
+        return {
+            stop: () => {
+                observer.disconnect();
+                resampled();
+            },
+            sample: () => latest,
+            resampleAsync: () => {
+                if (resampling === null) {
+                    const asked = {};
+
+                    asked.promise = new Promise(resolve => {
+                        asked.resolve = resolve;
+                    });
+                    resampling = asked;
+                    observer.unobserve(target);
+                    observer.observe(target, { box: 'border-box' });
                 }
 
                 return resampling.promise;

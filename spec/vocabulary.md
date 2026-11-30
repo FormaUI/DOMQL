@@ -71,6 +71,7 @@ DOMQL's module declares each of its types with its members, as Nexo's [declaring
 | Structured type | What it is | Properties |
 | --- | --- | --- |
 | `Size` | A width and a height | `width`, `height`: `Number` |
+| `LogicalSize` | A box's size along the axes of its writing mode | `inline`, `block`: `Number` |
 | `Rectangle` | A box's edges and size | `left`, `top`, `right`, `bottom`, `width`, `height`: `Number` |
 | `Selection` | A text selection's range | `start`, `end`: `Number` |
 | `DocumentSelection` | The document's selection as it stands | `type`: `String`; `collapsed`: `Boolean`; `rangeCount`: `Number`; `anchorElement`, `focusElement`: `Element?`; `range`: `Range?` |
@@ -102,7 +103,7 @@ An element with a layout box whose dimensions are zero has actual measurements o
 
 - **What it absorbs.** A box settling by a unit of the browser's layout, 1/64 of a pixel in Chromium and WebKit and 1/60 in Firefox, and the rounding of the arithmetic that answers a measurement, as `right` is `left` and `width` added.
 - **What it reports.** Any move a device pixel shows, which is a quarter of a pixel at a device pixel ratio of 4. A move made in steps smaller than the tolerance is reported once the steps add up to more, since each is compared with the measurement last reported.
-- **Who declares it.** `rect`, `clientRect`, `rectRelativeTo`, `size`, `clientSize`, `scroll` and `grid` of an element, and `size` and `scroll` of the window. A number computed from one, as `it.rect?.width / 2`, compares exactly, as Nexo's [arithmetic](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.1/spec/language/expressions.md#arithmetic-watching) sets out, and an evaluation once is never rounded.
+- **Who declares it.** `rect`, `clientRect`, `rectRelativeTo`, `size`, `clientSize`, `layoutSize`, `scroll` and `grid` of an element, and `size` and `scroll` of the window. A number computed from one, as `it.rect?.width / 2`, compares exactly, as Nexo's [arithmetic](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.1/spec/language/expressions.md#arithmetic-watching) sets out, and an evaluation once is never rounded.
 
 Scrolling reads the same way, along the axes of a box's writing mode:
 
@@ -128,6 +129,7 @@ A property exposes a value, read by property access, and takes no argument. Each
 | Element | [`clientRect`](#property-element-clientrect) | `Rectangle?` |
 | Element | [`size`](#property-element-size) | `Size?` |
 | Element | [`clientSize`](#property-element-clientsize) | `Size?` |
+| Element | [`layoutSize`](#property-element-layoutsize) | `LogicalSize?` |
 | Element | [`scroll`](#property-element-scroll) | `Scroll?` |
 | Element | [`grid`](#property-element-grid) | `Grid?` |
 | Element | [`selection`](#property-element-selection) | `Selection?` |
@@ -244,9 +246,9 @@ A property exposes a value, read by property access, and takes no argument. Each
 
 **Type:** `Size?`   **Reads:** Fresh   **Tolerance:** [0.05](#vocabulary-tolerance)
 
-**Result.** Its border box's `width` and `height`
+**Result.** Its border box's `width` and `height`, as the box is drawn, its own transforms and its ancestors' applied, as `rect` measures it
 
-**Changes.** Observable
+**Changes.** Partly observable: its box's size as layout gives it is observed; a transform or an animation, its own or an ancestor's, which changes the box as it is drawn without resizing it, is not, nor the size of an inline box, which flows as fragments no resize observer measures. [`layoutSize`](#property-element-layoutsize) is the size layout gives the box, which every change of it reports
 
 <a id="property-element-clientsize"></a>
 
@@ -259,6 +261,23 @@ A property exposes a value, read by property access, and takes no argument. Each
 **Result.** Its padding box's `width` and `height`, without scrollbars
 
 **Changes.** Partly observable: its border box and its content box are observed, so a scrollbar appearing or going and a border changing are; a border and padding changing so that one grows by as much as the other shrinks, which leaves both boxes as they were, is not
+
+<a id="property-element-layoutsize"></a>
+
+### Element: layoutSize
+
+**Type:** `LogicalSize?`   **Reads:** Maintained   **Tolerance:** [0.05](#vocabulary-tolerance)
+
+**Result.** The size layout gives its border box, along the axes of its writing mode, `inline` and `block`, as the browser's resize observation measures it: a transform, its own or an ancestor's, changes how the box is drawn, which [`size`](#property-element-size) answers, and not its layout, which this answers. A box in a vertical writing mode, 40 pixels wide and 300 high, is 300 along its inline axis and 40 along its block axis.
+
+It is null where the element is laid out as no one box: while it has no layout box, as [measurements and layout](#vocabulary-measurements-and-layout) set out, and while it is an inline box of text and elements, `display: inline` on an element its own content doesn't replace, which flows as fragments no resize observer measures. An element replaced by what it shows, as an image, a video or a form control, is one box whatever its display, and so is an SVG element, which the resize observation measures by its bounding box. It is pending until the browser first reports the element, which it does as it lays the page out, so not while the document is hidden: `evaluate` fails on it, as on any [maintained member](evaluation.md#waiting-for-maintained-members), and `evaluateAsync` and a watch's first snapshot wait for that report. So the first snapshot holds the size as laid out, never a size the box was drawn at before it.
+
+**Changes.** Observable
+
+```domql
+list.layoutSize?.inline                                            // The space its items have along a line.
+(item.layoutSize?.inline ?? 0) > (list.layoutSize?.inline ?? 0)   // Whether an item is longer than the line.
+```
 
 <a id="property-element-scroll"></a>
 
@@ -1508,7 +1527,7 @@ A query converts with the four conversions [Nexo's own module](https://github.co
 
 ## Observations
 
-A member names the [observations](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.1/spec/runtime/observations.md#observations) that cover its changes, each by its type and its target, and DOMQL starts each one that a watch, a waiting evaluation or an event's object expression needs, and stops it once nothing needs it. DOMQL's module declares the browser's observations as eleven observation types, each animation frame as a twelfth, and the state a behavior offers as a thirteenth, which the members of any module and module code through its [environment](#extension-modules-environment) can name, and five observation targets.
+A member names the [observations](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.1/spec/runtime/observations.md#observations) that cover its changes, each by its type and its target, and DOMQL starts each one that a watch, a waiting evaluation or an event's object expression needs, and stops it once nothing needs it. DOMQL's module declares the browser's observations as twelve observation types, each animation frame as a thirteenth, and the state a behavior offers as a fourteenth, which the members of any module and module code through its [environment](#extension-modules-environment) can name, and five observation targets.
 
 <a id="observations-types"></a>
 
@@ -1522,6 +1541,7 @@ Each type is shared by equivalent requests, those of the same target and the sam
 | `mutation` | Invalidation | A node's attributes, its children or its text, and its descendants' where `subtree` says so | `attributes`: `true`, or a list of attribute names; `childList`, `subtree` and `characterData`, Booleans, false when omitted; at least one of attributes, children and text is observed | All four |
 | `attachment` | Invalidation | Whether a node is attached to its document, through every shadow root between them, a node another document owns inserted into the window's document included | None | None |
 | `intersection` | Maintained | Whether the browser reports an element intersecting a root, or the window where the root is null, grown by a margin in CSS pixels; pending until its first report. It takes a new sample by observing the element again, which the browser reports after it lays out its next frame | `root`, an element or null, null when omitted; `margin`, a number, 0 when omitted | `root`, `margin` |
+| `layoutSize` | Maintained | The size layout gives an element's border box along the axes of its writing mode, a transform aside, as the browser's resize observation reports it; pending until its first report, which the browser makes once it has laid the element out. It takes a new sample by observing the element again | None | None |
 | `media` | Invalidation | Whether a media query matches | `query`, the media query | `query` |
 | `pixelRatio` | Invalidation | The device pixel ratio | None | None |
 | `event` | Invalidation | Events of the given types reaching the target, or reaching it in the capture phase | `types`, a list of event types; `capture`, a Boolean, false when omitted | `types`, `capture` |

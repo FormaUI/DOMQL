@@ -13,6 +13,33 @@ Each entry says what its version breaks:
 - **From `1.0.0-beta.1` until the first release candidate,** through the betas and the previews, a decision may be replaced where a demonstrated fault, an ambiguous contract or a measured cost justifies it, whether or not Forma has met it, as [D100](docs/decisions.md#d100) records. A version that breaks what the one before it allowed says, beside each break, how a query, a caller or a module migrates.
 - **From `1.0.0-rc.1` on,** nothing breaks before 2.0, as [FormaUI Versioning's stages](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#stages) promise.
 
+<a id="v1-0-0-preview-2"></a>
+
+## `1.0.0-preview.2`
+
+*Unreleased · Nexo language `1.0.0-preview.1` · definition format 38*
+
+```domql
+box.layoutSize?.inline     // the size layout gives the box along its line, a transform aside; NEXO3001 before, no such member
+box.size                   // the box as it is drawn; watched, DOMQL3003 unless the watch accepts partial observation, accepted before though a transform went unheard
+```
+
+```js
+await domql.query('box.layoutSize', { box }).evaluateAsync();           // { inline: 200, block: 50 } under scale(0.5), as laid out, once the browser reports it
+domql.query('box.size', { box }).evaluate();                           // { width: 100, height: 25 } under scale(0.5), as drawn, as before
+domql.query('box.size', { box }).watch();                              // DOMQL3003; a watch that missed every transform before
+domql.query('box.size', { box }).watch({ acceptPartialObservation: true }); // the box as drawn, a transform missed until another change is observed
+```
+
+**Vocabulary**
+
+- [`layoutSize`](spec/vocabulary.md#property-element-layoutsize) is the size layout gives an element's border box, along the axes of its writing mode, `inline` and `block`, a transform aside, as the browser's resize observation measures it. It reads a maintained observation of its own, [`layoutSize`](spec/vocabulary.md#observations-types), so it is observable, null where the element is laid out as no one box, and pending until the browser first reports it, as [D111](docs/decisions.md#d111) records.
+- [`size`](spec/vocabulary.md#property-element-size) is the box as it is drawn, as it was read, and partly observable: a transform or an animation, its own or an ancestor's, and the size of an inline box are missed, where it was called observable and missed them.
+
+**Breaking:**
+
+- A watch of `size` is refused unless it accepts partial observation, DOMQL3003. Watch `layoutSize` where the size as laid out is what it needs, reading `inline` and `block` for `width` and `height` along a horizontal line, or pass `acceptPartialObservation: true` to keep the box as drawn.
+
 <a id="v1-0-0-preview-1"></a>
 
 ## `1.0.0-preview.1`

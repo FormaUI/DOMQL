@@ -74,6 +74,8 @@ const STYLE = { changes: 'partly-observable', misses: 'rules matching from elsew
 const RENDERING = [ANCESTRY_STYLE, RESIZE];
 const RENDERING_MISSES = 'a stylesheet\'s rules hiding or showing it where its box keeps its size, as a box of no size, and content-visibility skipping it';
 const MEASURED = { tolerance: LAYOUT_TOLERANCE };
+// What changes the size of a box as it is drawn without resizing its layout, which no resize observer reports.
+const DRAWN_SIZE_MISSES = 'a transform or an animation, its own or an ancestor\'s, which changes the box as it is drawn without resizing it, and the size of an inline box, which flows as fragments no resize observer measures';
 // An element's place among its siblings, which the structure of its tree decides, as its parent does.
 const SIBLINGS = { changes: 'partly-observable', misses: 'a detached tree inserted into another detached tree or into a shadow root', observations: [{ type: 'mutation', of: 'root', childList: true, subtree: true }] };
 
@@ -193,7 +195,8 @@ export class BrowserVocabularyDeclarations {
 
                     implementing('rect', property('rect', 'Rectangle?', { updates: updatesOf({ ...GEOMETRY, ...MEASURED, observations: [RESIZE, SCROLLING, WINDOW_RESIZE] }) })),
                     implementing('clientRect', property('clientRect', 'Rectangle?', { updates: updatesOf({ ...GEOMETRY, ...MEASURED, observations: [CLIENT_RESIZE, SCROLLING, WINDOW_RESIZE] }) })),
-                    implementing('size', property('size', 'Size?', { updates: updatesOf({ ...MEASURED, observations: [RESIZE] }) })),
+                    implementing('size', property('size', 'Size?', { updates: updatesOf({ changes: 'partly-observable', misses: DRAWN_SIZE_MISSES, ...MEASURED, observations: [RESIZE] }) })),
+                    implementing('layoutSize', property('layoutSize', 'LogicalSize?', { updates: updatesOf({ reads: 'maintained', ...MEASURED, observations: [{ type: 'layoutSize', of: 'receiver' }] }) })),
                     implementing('clientSize', property('clientSize', 'Size?', { updates: updatesOf({ changes: 'partly-observable', misses: 'a change that leaves its border box and its content box as they were, as its border and padding changing by the same amount', ...MEASURED, observations: [CLIENT_RESIZE] }) })),
                     implementing('scroll', property('scroll', 'Scroll?', {
                         updates: updatesOf({
@@ -374,6 +377,7 @@ export class BrowserVocabularyDeclarations {
                 ]),
 
                 structuredType('Size', { width: 'Number', height: 'Number' }),
+                structuredType('LogicalSize', { inline: 'Number', block: 'Number' }),
                 structuredType('Rectangle', { left: 'Number', top: 'Number', right: 'Number', bottom: 'Number', width: 'Number', height: 'Number' }),
                 structuredType('Selection', { start: 'Number', end: 'Number' }),
                 // The document's selection as it stands: its type, whether it is collapsed, its ranges, the elements its anchor and its focus are in, and its first range.
@@ -449,6 +453,7 @@ export class BrowserVocabularyDeclarations {
                 observationType('mutation', 'invalidation', 'observeMutation', { identity: ['attributes', 'childList', 'subtree', 'characterData'] }),
                 observationType('attachment', 'invalidation', 'observeAttachment'),
                 observationType('intersection', 'maintained', 'observeIntersection', { identity: ['root', 'margin'] }),
+                observationType('layoutSize', 'maintained', 'observeLayoutSize'),
                 observationType('media', 'invalidation', 'observeMedia', { identity: ['query'] }),
                 observationType('pixelRatio', 'invalidation', 'observePixelRatio'),
                 observationType('event', 'invalidation', 'observeEvents', { identity: ['types', 'capture'] }),

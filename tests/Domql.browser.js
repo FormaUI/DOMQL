@@ -68,24 +68,24 @@ describe('domql evaluateAsync in a browser', () => {
 
         it('follows the layout a browser decides, reporting a snapshot when the size changes', async () => {
             const snapshots = [];
-            const watch = domql.query('item.size', { item: inside }).watch();
+            const watch = domql.query('item.layoutSize', { item: inside }).watch();
 
             watch.subscribe('change', (sender, args) => snapshots.push(args.value));
             watches.push(watch);
             await frame();
 
-            expect(snapshots).toEqual([{ width: 200, height: 40 }]);
+            expect(snapshots).toEqual([{ inline: 200, block: 40 }]);
 
             inside.style.height = '60px';
             await frame();
 
-            expect(snapshots).toEqual([{ width: 200, height: 40 }, { width: 200, height: 60 }]);
+            expect(snapshots).toEqual([{ inline: 200, block: 40 }, { inline: 200, block: 60 }]);
             expect(watch.status).toBe('ready');
         });
 
         it('follows what a function call reads, the branch a changed condition selects in its body, and what it captures, made anew at each evaluation', async () => {
             const snapshots = [];
-            const watch = domql.query('let wide = item["data-wide"] == "yes"\nlet measure = function(box) if wide then box.size?.width ?? 0 else box.size?.height ?? 0 end end\nreturn measure(item)', { item: inside }).watch();
+            const watch = domql.query('let wide = item["data-wide"] == "yes"\nlet measure = function(box) if wide then box.layoutSize?.inline ?? 0 else box.layoutSize?.block ?? 0 end end\nreturn measure(item)', { item: inside }).watch();
 
             watch.subscribe('change', (sender, args) => snapshots.push(args.value));
             watches.push(watch);
@@ -302,7 +302,7 @@ describe('domql evaluateAsync in a browser', () => {
 
         it('stops reporting once it is disposed', async () => {
             const snapshots = [];
-            const watch = domql.query('item.size', { item: inside }).watch();
+            const watch = domql.query('item.layoutSize', { item: inside }).watch();
 
             watch.subscribe('change', (sender, args) => snapshots.push(args.value));
             await frame();
@@ -310,7 +310,7 @@ describe('domql evaluateAsync in a browser', () => {
             inside.style.height = '80px';
             await frame();
 
-            expect(snapshots).toEqual([{ width: 200, height: 40 }]);
+            expect(snapshots).toEqual([{ inline: 200, block: 40 }]);
         });
 
         describe('subscribe', () => {

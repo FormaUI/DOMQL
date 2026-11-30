@@ -4,13 +4,13 @@ import { defineConfig } from 'vitest/config';
 const resolved = path => decodeURIComponent(new URL(path, import.meta.url).pathname);
 
 // The browser tests of what browser engines decide differently, run in Chromium, Firefox and WebKit: where a focus event inside a shadow root reaches and whether
-// removing the focused element fires one, and where a box's scroll origin lies. `npm run test:engines` runs them.
+// removing the focused element fires one, where a box's scroll origin lies, and what a resize observer first reports of a box, the size layout gives it. `npm run test:engines` runs them.
 export default defineConfig({
     resolve: {
         alias: [{ find: '#domql/', replacement: resolved('../src/') }],
     },
     test: {
-        include: ['dom/FocusChain.browser.js', 'dom/ReversedScrolling.browser.js'],
+        include: ['dom/FocusChain.browser.js', 'dom/ReversedScrolling.browser.js', 'dom/LayoutSize.browser.js'],
         browser: {
             enabled: true,
             provider: 'playwright',
