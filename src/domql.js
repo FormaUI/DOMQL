@@ -592,7 +592,9 @@ class Domql {
             return null;
         }
 
-        const location = resolution.getLocation(call.pointer);
+        // Where the call stands, read once a failure is located there.
+        let location = null;
+        const locate = () => (location ??= resolution.getLocation(call.pointer));
         const { name } = call.declaration;
         const { module, behavior } = DispatchTable.get(call.declaration);
         const reached = behavior === null ? {} : { instance: Domql.#behaviors.find(module, behavior, owner, call.receiver) };
@@ -603,7 +605,7 @@ class Domql {
             execute = Domql.#implementationOf(call);
 
             if (reached.instance === null) {
-                throw NexoError.evaluation('DOMQL5016', `No '${behavior}' runs for this owner on this receiver, and the command '${name}' reaches its running instance alone`, location);
+                throw NexoError.evaluation('DOMQL5016', `No '${behavior}' runs for this owner on this receiver, and the command '${name}' reaches its running instance alone`, locate());
             }
         } catch (error) {
             call.dispose();
@@ -612,7 +614,7 @@ class Domql {
         }
 
         const reportError = Domql.#createErrorReporter(window);
-        const createExecutionError = error => NexoError.evaluation('DOMQL5001', `The execution '${name}' failed: ${error?.message ?? String(error)}`, location, { cause: error });
+        const createExecutionError = error => NexoError.evaluation('DOMQL5001', `The execution '${name}' failed: ${error?.message ?? String(error)}`, locate(), { cause: error });
 
         return new Promise((resolve, reject) => {
             let isSettled = false;
@@ -648,7 +650,7 @@ class Domql {
                 let value;
 
                 try {
-                    value = call.project === undefined ? null : Domql.#projectResult(evaluator, call, result, location);
+                    value = call.project === undefined ? null : Domql.#projectResult(evaluator, call, result, locate);
                 } catch (error) {
                     settle(() => reject(error));
 
@@ -883,7 +885,7 @@ class Domql {
      * Projects a once execution's result through its prepared call, or, where a module registered while it ran made the request stale, through the call prepared again, which the execution's own declaration must be,
      * refusing it otherwise; the execution's effect stands either way.
      */
-    static #projectResult(evaluator, call, result, location) {
+    static #projectResult(evaluator, call, result, locate) {
         try {
             return call.project(result).value;
         } catch (error) {
@@ -898,7 +900,7 @@ class Domql {
         again.dispose?.();
 
         if (again.kind !== 'prepared' || again.declaration !== call.declaration) {
-            throw NexoError.evaluation('DOMQL5015', `A module registered since made the request of '${call.declaration.name}' stale, and preparing it again reaches ${again.kind === 'prepared' ? 'another host call' : 'no host call'}; carry it out again`, location);
+            throw NexoError.evaluation('DOMQL5015', `A module registered since made the request of '${call.declaration.name}' stale, and preparing it again reaches ${again.kind === 'prepared' ? 'another host call' : 'no host call'}; carry it out again`, locate());
         }
 
         return again.project(result).value;

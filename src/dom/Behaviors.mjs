@@ -191,14 +191,14 @@ export class Behaviors {
      * @param {RunningBehavior} running The instance delivering it.
      * @param {string} source The event source it is an occurrence of.
      * @param {unknown} value The occurrence.
-     * @param {object} location Where the behavior stands, which a delivery no subscription hears is located at.
+     * @param {() => object} locate Answers where the behavior stands, which a delivery no subscription hears is located at; called only then.
      * @returns {Promise<unknown>}
      */
-    deliver(running, source, value, location) {
+    deliver(running, source, value, locate) {
         const receivers = this.#listening.get(Behaviors.#keyOf(running.module, running.name, source))?.get(running.owner)?.get(running.receiver);
 
         if (receivers === undefined) {
-            return this.#unheardBy(running, source, location);
+            return this.#unheardBy(running, source, locate);
         }
 
         // One subscription's acknowledgment is the delivery's, fulfilled with its answer as it applies the occurrence, or rejected with its failure, as joining it alone would be.
@@ -211,7 +211,7 @@ export class Behaviors {
     }
 
     /** The rejection of an occurrence of the running instance's source that no subscription hears, made at the first and answered until a subscription to the source listens for it. */
-    #unheardBy(running, source, location) {
+    #unheardBy(running, source, locate) {
         let rejections = this.#unheard.get(running);
 
         if (rejections === undefined) {
@@ -222,7 +222,7 @@ export class Behaviors {
         let rejected = rejections.get(source);
 
         if (rejected === undefined) {
-            rejected = Promise.reject(NexoError.evaluation('DOMQL5017', `No subscription of '${source}' listens for this owner on this receiver, so no subscriber applied the occurrence '${running.name}' delivered`, location));
+            rejected = Promise.reject(NexoError.evaluation('DOMQL5017', `No subscription of '${source}' listens for this owner on this receiver, so no subscriber applied the occurrence '${running.name}' delivered`, locate()));
 
             // Handled as it is made, so a behavior that leaves it is never reported for it.
             rejected.catch(() => {});

@@ -631,6 +631,27 @@ describe('Behaviors\' occurrences', () => {
             expect(reported).toEqual([expect.objectContaining({ code: 'DOMQL5025' })]);
         });
 
+        it('reads where a call stands only as a failure is located there, so a start, a subscription, a delivery and an execution that fail nowhere read no text again', async () => {
+            const { TextLocations } = await import('#nexo/language/TextLocations.mjs');
+            const locate = vi.spyOn(TextLocations.prototype, 'locate');
+
+            try {
+                const { received } = listen('drops', { zone });
+
+                run({ zone });
+                await zones[0].drop('a');
+                await isolated.query('zone.focus()', { zone }).executeAsync();
+
+                expect(received).toEqual([{ key: 'a', label: 'files' }]);
+                expect(locate).not.toHaveBeenCalled();
+
+                await expect(zones[0].hover('b')).rejects.toMatchObject({ code: 'DOMQL5017', location: { pointer: '/expression/chain', line: 2, column: 1 } });
+                expect(locate).toHaveBeenCalledTimes(1);
+            } finally {
+                locate.mockRestore();
+            }
+        });
+
         it('rejects where no subscription listens, or one ends before it applies the occurrence, with DOMQL5017', async () => {
             run({ zone });
 

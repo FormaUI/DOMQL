@@ -176,7 +176,6 @@ export class EventListener {
         }
 
         const { declaration: { name }, pointer } = call;
-        const location = this.#getLocation(pointer);
 
         this.#sourceCall = call;
         this.#preparedCall = call;
@@ -193,11 +192,11 @@ export class EventListener {
         try {
             sourceHandle = start(deliver);
         } catch (error) {
-            throw NexoError.evaluation('DOMQL5003', `The event source '${name}' failed to start listening`, location, { cause: error });
+            throw NexoError.evaluation('DOMQL5003', `The event source '${name}' failed to start listening`, this.#getLocation(pointer), { cause: error });
         }
 
         if (typeof sourceHandle?.stop !== 'function') {
-            throw NexoError.evaluation('DOMQL5004', `The event source '${name}' started listening and answered nothing that stops it`, location);
+            throw NexoError.evaluation('DOMQL5004', `The event source '${name}' started listening and answered nothing that stops it`, this.#getLocation(pointer));
         }
 
         return sourceHandle;

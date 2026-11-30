@@ -163,7 +163,9 @@ export class ExecutionHandle {
      * an `error` event, and each occurrence it hands `deliver`, from its start on, is delivered to the subscriptions of its source listening for its owner on its receiver.
      */
     #start({ name, module, sources, start, receiver, args, environment, resolution, pointer }) {
-        const location = resolution.getLocation(pointer);
+        // Where the execution stands, read once a failure is located there.
+        let location = null;
+        const locate = () => (location ??= resolution.getLocation(pointer));
         const running = { module, name, owner: this.#owner, receiver, instance: null, hasEnded: false };
         let instance;
 
@@ -173,13 +175,13 @@ export class ExecutionHandle {
                 args,
                 env: environment,
                 reportError: error => this.#eventDispatcher.raiseError(error),
-                deliver: (source, value) => this.#deliver(running, sources, location, source, value),
+                deliver: (source, value) => this.#deliver(running, sources, locate, source, value),
                 notify: () => this.#behaviors.notify(running),
             });
         } catch (error) {
             running.hasEnded = true;
 
-            throw NexoError.evaluation('DOMQL5007', `The execution '${name}' failed to start`, location, { cause: error });
+            throw NexoError.evaluation('DOMQL5007', `The execution '${name}' failed to start`, locate(), { cause: error });
         }
 
         if (typeof instance?.update !== 'function' || typeof instance?.dispose !== 'function') {
@@ -192,7 +194,7 @@ export class ExecutionHandle {
                 this.#eventDispatcher.reportError(error);
             }
 
-            throw NexoError.evaluation('DOMQL5008', `The execution '${name}' started and answered no update and dispose`, location);
+            throw NexoError.evaluation('DOMQL5008', `The execution '${name}' started and answered no update and dispose`, locate());
         }
 
         running.instance = instance;
@@ -207,19 +209,19 @@ export class ExecutionHandle {
      * instance that has ended delivers nothing and rejects, and a source its behavior has none of rejects and is raised as an `error` event, since it is the module's mistake. The promise is handled, so a behavior that
      * leaves it is never reported for it.
      */
-    #deliver(running, sources, location, source, value) {
+    #deliver(running, sources, locate, source, value) {
         let delivered;
 
         try {
             if (running.hasEnded) {
-                delivered = Promise.reject(NexoError.evaluation('DOMQL5018', `The execution '${running.name}' has ended, and delivers nothing more`, location));
+                delivered = Promise.reject(NexoError.evaluation('DOMQL5018', `The execution '${running.name}' has ended, and delivers nothing more`, locate()));
             } else if (!sources.has(source)) {
-                const error = NexoError.evaluation('DOMQL5019', `'${String(source)}' is no event source of '${running.name}', whose occurrences ${sources.size === 0 ? 'no source of its module delivers' : `are delivered to ${[...sources].map(name => `'${name}'`).join(', ')}`}`, location);
+                const error = NexoError.evaluation('DOMQL5019', `'${String(source)}' is no event source of '${running.name}', whose occurrences ${sources.size === 0 ? 'no source of its module delivers' : `are delivered to ${[...sources].map(name => `'${name}'`).join(', ')}`}`, locate());
 
                 this.#eventDispatcher.raiseError(error);
                 delivered = Promise.reject(error);
             } else {
-                delivered = this.#behaviors.deliver(running, source, value, location);
+                delivered = this.#behaviors.deliver(running, source, value, locate);
             }
         } catch (error) {
             delivered = Promise.reject(error);
