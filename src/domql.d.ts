@@ -765,6 +765,75 @@ export interface DomqlPrepareOptions {
     readonly scripts?: readonly DomqlQueryToPrepare[];
 }
 
+/** A query a connection's request names: by the key an earlier request gave it, or as its text or its definition beside the key it goes by from then on. */
+export type DomqlConnectionQuery =
+    | string
+    | number
+    | { readonly key: string | number; readonly text: string; readonly types?: Readonly<Record<string, string>>; readonly manifest?: NexoManifest | null }
+    | { readonly key: string | number; readonly definition: DomqlDefinition; readonly types?: Readonly<Record<string, string>>; readonly manifest?: NexoManifest | null };
+
+/** What every request that names a handle gives: the handle, its owner, and the generation it is at. */
+interface DomqlHandleRequest {
+    /** The handle's id, a string or a number unique among the connection's running handles. */
+    readonly handle: string | number;
+    /** Who carries it out: a string, a number or null, which a release names again. */
+    readonly owner?: string | number | null;
+    /** The generation its deliveries carry, which a host drops a delivery of an earlier one by. */
+    readonly generation?: number;
+}
+
+/** A request a host sends a connection, in a batch. */
+export type DomqlConnectionRequest =
+    | (DomqlHandleRequest & { readonly request: 'evaluate' | 'execute'; readonly query: DomqlConnectionQuery; readonly bindings?: DomqlBindings })
+    | (DomqlHandleRequest & { readonly request: 'watch'; readonly query: DomqlConnectionQuery; readonly bindings?: DomqlBindings; readonly options?: { readonly schedule?: 'frame' | 'immediate' | 'delayed'; readonly delay?: number; readonly reportOn?: readonly (readonly DomqlPathItem[])[]; readonly acceptPartialObservation?: boolean } })
+    | (DomqlHandleRequest & { readonly request: 'subscribe'; readonly query: DomqlConnectionQuery; readonly bindings?: DomqlBindings; readonly options?: { readonly throttle?: number; readonly reactions?: readonly { readonly query: DomqlConnectionQuery; readonly bindings?: DomqlBindings }[] } })
+    | (DomqlHandleRequest & { readonly request: 'run'; readonly query: DomqlConnectionQuery; readonly bindings?: DomqlBindings })
+    | (DomqlHandleRequest & { readonly request: 'load'; readonly modules: readonly string[] })
+    | (DomqlHandleRequest & { readonly request: 'update'; readonly bindings?: DomqlBindings; readonly options?: object })
+    | { readonly request: 'refresh'; readonly handle?: string | number; readonly generation?: number; readonly resample?: boolean }
+    | { readonly request: 'dispose'; readonly handle: string | number }
+    | { readonly request: 'release'; readonly owner: string | number | null };
+
+/** A failure as a connection carries it: the code, kind, message and location of one DOMQL or Nexo made, the message alone of any other. */
+export interface DomqlConnectionError {
+    readonly code?: string;
+    readonly kind?: string;
+    readonly message: string;
+    readonly location?: NexoLocation;
+}
+
+/**
+ * A request's answer, as its batch's task ends: a watch's snapshot; an evaluation's or an execution's value; pending, its result delivered once it settles, with the failure of a watch's first evaluation
+ * where that failed; a refusal, which starts no handle; or nothing more to say.
+ */
+export type DomqlConnectionAnswer =
+    | { readonly snapshot: unknown }
+    | { readonly value: unknown }
+    | { readonly pending: true; readonly error?: DomqlConnectionError }
+    | { readonly error: DomqlConnectionError }
+    | Record<string, never>;
+
+/**
+ * A delivery a connection sends its host, of one handle: a watch's snapshot whole, or the change set from the one before it; a subscription's event; the value an answer left pending; or a failure. A watch's
+ * deliveries carry the generation they were made at.
+ */
+export type DomqlConnectionDelivery =
+    | { readonly handle: string | number; readonly generation: number; readonly snapshot: unknown }
+    | { readonly handle: string | number; readonly generation: number; readonly changes: readonly DomqlChangeOperation[] }
+    | { readonly handle: string | number; readonly generation: number; readonly event: unknown }
+    | { readonly handle: string | number; readonly value: unknown }
+    | { readonly handle: string | number; readonly generation?: number; readonly error: DomqlConnectionError };
+
+/** A connection: this instance's operations carried across a boundary as messages, for a host whose code runs elsewhere. */
+export interface DomqlConnection {
+    /** Whether it has closed, by `close`, or as its host acknowledged none of the deliveries its limit holds. */
+    readonly isClosed: boolean;
+    /** Carries out the requests in order, and answers a promise of their answers, in order, once the task that carried them out has ended. */
+    requestAsync(requests: readonly DomqlConnectionRequest[]): Promise<readonly DomqlConnectionAnswer[]>;
+    /** Ends every handle it started, and refuses every request after it. */
+    close(): void;
+}
+
 /** The versions DOMQL reports, which change apart. */
 export interface DomqlVersions {
     /** The DOMQL runtime release version, which the package and the bundle carry. */
@@ -820,6 +889,11 @@ export interface Domql {
      * list names. A load already under way is shared.
      */
     loadModulesAsync(modules: DomqlQuery | DomqlDefinition | string | readonly string[]): Promise<void>;
+    /**
+     * Opens a connection that carries this instance's operations across a boundary as messages: the requests a host sends, in batches, and the deliveries `deliver` receives, those of one task together, whose
+     * promise answers one answer for each, an event's the host's answer to it, and settles once the host has applied them. A watch's next delivery waits for that; an event never waits.
+     */
+    connect(deliver: (deliveries: readonly DomqlConnectionDelivery[]) => Promise<readonly unknown[]>, options?: { readonly window?: Window }): DomqlConnection;
 }
 
 export declare const domql: Domql;

@@ -46,6 +46,16 @@ domql.registerModule(domql.createModule('Charts', contents, { manifest }), { man
 domql.query('import Charts\npanel:palette', { panel }, { manifest });                    // read from the manifest, neither parsed nor resolved; NEXO2048 before, an option the bindings take none of
 ```
 
+```js
+const connection = domql.connect(deliveries => host.receiveAsync(deliveries)); // a connection across a boundary; a TypeError before, no such function
+
+await connection.requestAsync([{ request: 'watch', handle: 1, owner: 'panel', query: { key: 'n', text: 'panel.children.count' }, bindings: { panel } }]); // [{ snapshot: 3 }]
+```
+
+```csharp
+DomqlWatch<int> watch = owner.Watch(DomqlQuery.Create<int>("panel.children.count"), bindings, count => RenderAsync(count)); // kept current in .NET, by change sets; no .NET half before
+```
+
 DOMQL moves to Nexo's language `1.0.0-preview.3`, by way of `1.0.0-preview.2`, which Nexo's release `1.0.0-preview.4` carries, as [D114](docs/decisions.md#d114) records. Nexo's [language history](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/LANGUAGE-HISTORY.md#v1-0-0-preview-3) sets out its own changes by version; the one below is the one a query meets.
 
 **Vocabulary**
@@ -62,6 +72,11 @@ DOMQL moves to Nexo's language `1.0.0-preview.3`, by way of `1.0.0-preview.2`, w
 
 - [An event source is answered](spec/behaviors.md#behaviors-answers) where it declares `answers`, the type of the answer: each subscription's handler answers an occurrence with what it returns, or what its promise fulfils with, and `deliver`'s promise fulfils with the first subscription's answer, captured as that type, where it fulfilled with undefined. An answer the type refuses rejects with `DOMQL5025`, and `answers` declared by anything but an event source is refused with `DOMQL4016`, as [D113](docs/decisions.md#d113) records.
 - [Modules and queries are prepared ahead of time](spec/vocabulary.md#extension-modules-manifests): `domql.prepare(modules, { scripts })` checks modules, as `domql.createModule` takes them, registered after DOMQL's own, and resolves queries, as `domql.query` takes them, answering Nexo's manifest. `domql.createModule`, `domql.registerModule`, `domql.registerModuleLoader` and `domql.query` take it as `manifest`, and an operation run directly beside `types`, each sparing the checks it records, as [D116](docs/decisions.md#d116) records. A query given to `prepare` with `imports` of its own is refused with `DOMQL2021`, and a loader's options that are no object with `DOMQL2013`.
+
+**Connections and .NET**
+
+- [A connection](spec/connections.md), `domql.connect(deliver)`, carries this instance's operations across a boundary as messages. A host's requests cross in batches, each answered once its task ends, and each task's deliveries cross together: a watch's paced by the acknowledgment of the one before it, its change sets joined meanwhile, and an event behind nothing. A query crosses as its text once, and by its key after. `DOMQL2022` to `DOMQL2025` refuse what a connection can't carry out, `DOMQL5026` closes one whose host acknowledges nothing, and `DOMQL5027` answers one that has closed, as [D118](docs/decisions.md#d118) records.
+- [The .NET half](spec/dotnet.md) is DOMQL's own host of a connection, in the NuGet package: `AddDomql`, a `DomqlConnection` for each browser runtime, owners, watches that keep a copy by change sets, subscriptions whose handlers answer their events, executions, and results mapped onto types. The operations one turn starts cross in one call. `DOMQL5028` to `DOMQL5030` are its own failures, as [D119](docs/decisions.md#d119) records.
 
 **Breaking:**
 

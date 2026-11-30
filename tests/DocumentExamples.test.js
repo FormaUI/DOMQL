@@ -115,6 +115,8 @@ const DOCUMENTS = {
     'spec/executions.md': [],
     'spec/behaviors.md': [],
     'spec/api.md': [],
+    'spec/connections.md': [],
+    'spec/dotnet.md': [],
     'spec/examples.md': [
         { about: 'a complete query' },
     ],

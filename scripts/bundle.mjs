@@ -16,6 +16,9 @@ export const bundlePath = resolve(root, 'nuget', 'wwwroot', 'domql.js');
 /** Where the package serves the declarations of the bundle's API from, beside the bundle. */
 export const declarationsPath = resolve(root, 'nuget', 'wwwroot', 'domql.d.ts');
 
+/** Where the package serves the module a .NET application's connection opens, which imports the bundle beside it. */
+export const dotnetConnectionPath = resolve(root, 'nuget', 'wwwroot', 'domql.dotnet.js');
+
 /** Bundles the entry and every module it imports into one minified ES module, answering its text. */
 export async function bundle() {
     const result = await build({
@@ -38,6 +41,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await mkdir(dirname(bundlePath), { recursive: true });
     await writeFile(bundlePath, text);
     await copyFile(resolve(root, 'src', 'domql.d.ts'), declarationsPath);
+    await copyFile(resolve(root, 'nuget', 'scripts', 'domql.dotnet.js'), dotnetConnectionPath);
 
-    console.log(`Bundled ${Buffer.byteLength(text)} bytes of DOMQL ${Versions.runtime} to ${bundlePath}, with its declarations beside it`);
+    console.log(`Bundled ${Buffer.byteLength(text)} bytes of DOMQL ${Versions.runtime} to ${bundlePath}, with its declarations and the module a .NET connection opens beside it`);
 }

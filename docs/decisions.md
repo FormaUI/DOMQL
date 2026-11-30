@@ -705,6 +705,7 @@ Each entry is one of three kinds:
 - **Decision:** The C# half (A1) is out of the current work until the owner designs it. The design's section and the status's outline stay as where that design starts. Editor tooling, which is Nexo's, waits for Nexo's design too.
 - **Why:** The outline names an API and an adapter, but leaves open what a host with a transport of its own takes from it, how a result maps onto records a field discriminates, and how text is checked without a parser in .NET. Those are the owner's to design.
 - **Declined:** Building it from the outline, which would settle those questions without the owner.
+- **Replaced** by [D119](#d119), as the owner directed that DOMQL's transport is the one its hosts use.
 
 <a id="d47"></a>
 
@@ -1820,3 +1821,54 @@ Each entry is one of three kinds:
 - **Declined:**
   - Partly observable `layoutSize`. Every watch of it would have to accept partial observation, which is what D111 made it to spare.
   - Observing styles and attachment beside the resize observer. A stylesheet's rule hides a box with no observer reporting it, and observing every mutation of the tree would cost every watch of a size.
+
+<a id="d118"></a>
+
+## D118 — A connection carries DOMQL across a boundary
+
+*December 1, 2026*
+
+- **Kind:** Contract, meeting [what 1.0 requires](features-status.md#what-1-0-requires) of the C# half, by the owner's direction that DOMQL's transport is the one its hosts use.
+- **Decision:**
+  - `domql.connect(deliver)` opens a [connection](../spec/connections.md). A host sends requests in batches, and each batch is answered once the task that carried it out has ended.
+  - A request that settles in that task answers final: a watch with its snapshot, an execution or an evaluation with its value. One still waiting answers pending, and its result is delivered.
+  - The deliveries of one task cross in one call. A watch's next delivery waits for the acknowledgment of its last, what arises meanwhile joined. An event never waits.
+  - A query crosses as its text once, and by its key after. Owners are strings, numbers or null, and generations are the host's.
+  - Where earlier batches have left 4,096 deliveries unacknowledged, the next batch closes the connection with `DOMQL5026`; one task of many deliveries crosses whole.
+- **Why:**
+  - A host that calls once for each operation pays a call for each registration of a render. One batch for a turn pays one, whatever it starts.
+  - Answering at the task's end carries each watch's first snapshot, and each execution that settles at once, in the batch's own answer, with no call back.
+  - An event behind an acknowledgment was overtaken by a click ([D69](#d69)). Change sets compose ([D65](#d65)), so a watch that waits loses nothing.
+  - A host's message holds no object twice, so an owner it can name again is a string or a number.
+  - A host that acknowledges nothing would otherwise hold every occurrence. Closing fails explicitly, as A5 asks.
+- **Declined:**
+  - A batch answered once every request settles. A slow execution would hold every watch's first snapshot.
+  - Every result as a delivery. An execution that settles at once would take two calls.
+  - A reference for each operation, which the host disposes in a call of its own.
+
+<a id="d119"></a>
+
+## D119 — The .NET half is DOMQL's own host of a connection
+
+*December 1, 2026*
+
+- **Kind:** Contract, replacing [D46](#d46) by the owner's direction that DOMQL's transport is the one its hosts use.
+- **Decision:**
+  - [The .NET half](../spec/dotnet.md) ships in the NuGet package. `AddDomql` registers one `DomqlConnection` for each scope, through its `IJSRuntime`.
+  - Each turn's requests cross in one call, as the turn ends on its synchronization context.
+  - A watch keeps its copy as JSON, applies each change set by DOMQL's rules before it acknowledges the batch, and calls its handler after, one call at a time, with the latest result.
+  - An event's handler completes before its batch is acknowledged, and its answer answers the event source.
+  - A query maps its result onto a type through the serializer: source-generated type information, the serializer's options, or the JSON itself.
+  - Beyond 16 KB, a batch of deliveries crosses as a stream. `RefreshAsync` refreshes every watch once a host's connection to the browser resumes.
+- **Why:**
+  - D46 left three questions to the owner's design:
+    - **A host with a transport of its own.** The owner's direction answers it: DOMQL's is the transport.
+    - **Records a field discriminates.** The serializer's polymorphism reads them, by the field the query names first.
+    - **Text checked without a parser in .NET.** The browser checks it, as the first request makes it there. A host's build checks its queries ahead of time with `domql.prepare` ([D116](#d116)).
+  - Acknowledging once a change set is applied keeps a slow handler from holding the next one, and no handler sees a copy partly applied.
+  - The conformance corpus, `tests/_conformance/change-sets.json`, holds each case's previous result, its change set and the result they give. DOMQL's JavaScript applier and the .NET half's pass all 19.
+  - A delivery may reach .NET before its request's answer, so a watch holds its deliveries until its answer arrives.
+- **Declined:**
+  - `TryQuery`, checking text in .NET. A second parser would have to agree with Nexo's at every release.
+  - Acknowledging a watch's change once its handler completes. A slow handler would hold every change after it.
+  - A reconnection hook in the package. It would tie the package to one way of hosting .NET; `RefreshAsync` is the host's to call.

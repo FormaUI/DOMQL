@@ -1,6 +1,6 @@
 // How a TypeScript caller uses DOMQL, which the declarations must accept; the test compiles this file.
 import { domql, NexoError } from '../../src/domql.js';
-import type { DomqlEventArgs, DomqlSubscribeOptions, DomqlFrameOptions, DomqlFrameRequest, DomqlHeldObservation, DomqlMeasureOptions, DomqlChangeOperation, DomqlOperatorImplementationInput, DomqlTypeDeclaration, DomqlDefinition, DomqlDefinitionNode, DomqlEvaluateAsyncOptions, DomqlEventListener, DomqlExecutionHandle, DomqlLiveStateWatch, DomqlLiveStateWatchOptions, DomqlManifestOptions, DomqlMemberDeclaration, DomqlModule, DomqlModuleContents, DomqlPrepareOptions, DomqlOperationOptions, DomqlQuery, DomqlQueryOptions, DomqlReadOnly, DomqlResolvedDefinition, DomqlResultArgs, DomqlSelectedView, DomqlSelection, DomqlWatch, DomqlWatchOptions, NexoManifest } from '../../src/domql.js';
+import type { DomqlEventArgs, DomqlSubscribeOptions, DomqlFrameOptions, DomqlFrameRequest, DomqlHeldObservation, DomqlMeasureOptions, DomqlChangeOperation, DomqlOperatorImplementationInput, DomqlTypeDeclaration, DomqlDefinition, DomqlDefinitionNode, DomqlEvaluateAsyncOptions, DomqlEventListener, DomqlExecutionHandle, DomqlLiveStateWatch, DomqlLiveStateWatchOptions, DomqlManifestOptions, DomqlMemberDeclaration, DomqlModule, DomqlModuleContents, DomqlPrepareOptions, DomqlOperationOptions, DomqlQuery, DomqlQueryOptions, DomqlReadOnly, DomqlResolvedDefinition, DomqlResultArgs, DomqlSelectedView, DomqlSelection, DomqlWatch, DomqlWatchOptions, NexoManifest, DomqlConnection, DomqlConnectionAnswer, DomqlConnectionDelivery, DomqlConnectionRequest } from '../../src/domql.js';
 
 const panel = document.createElement('div');
 const controller = new AbortController();
@@ -538,3 +538,23 @@ const last: DomqlDefinitionNode = { kind: 'indexerAccess', receiver: { kind: 'lo
 const imported: DomqlDefinition = { version: 38, imports: [{ module: 'Domql' }], expression: { kind: 'memberAccess', receiver: { kind: 'namespace', name: 'Domql' }, name: 'document' } };
 
 export { routing, following, painting, styled, trapped, counting, drops, destinations, dropZone, release, owned, released, ownedCount, ownedWatch, bound, version, specificationVersion, languageVersion, formatted, formattedText, kind, typeText, count, anything, waited, shorthand, selected, selectedAsync, selectedWatch, key, listening, status, snapshot, failure, ready, refreshed, viewed, viewStatus, viewReady, smaller, held, livingSnapshot, livingReady, livingRefreshed, watchedAgain, keptAgain, clicking, source, moved, stepped, trapping, reported };
+
+// A host across a boundary connects, sends its requests in batches, and applies each batch of deliveries, answering an event with its own answer.
+const connection: DomqlConnection = domql.connect(async (deliveries: readonly DomqlConnectionDelivery[]) => deliveries.map(delivery => ('event' in delivery ? 'answered' : null)));
+const requests: DomqlConnectionRequest[] = [
+    { request: 'watch', handle: 1, owner: 'panel', query: { key: 'size', text: 'panel.layoutSize' }, bindings: { panel }, options: { schedule: 'immediate' } },
+    { request: 'subscribe', handle: 2, owner: 'panel', query: { key: 'clicks', text: 'panel.on("click")' }, bindings: { panel }, options: { throttle: 16 } },
+    { request: 'update', handle: 1, generation: 1, bindings: { panel: document.body } },
+    { request: 'refresh' },
+    { request: 'release', owner: 'panel' },
+];
+const connectionAnswers: Promise<readonly DomqlConnectionAnswer[]> = connection.requestAsync(requests);
+const isClosed: boolean = connection.isClosed;
+
+connection.close();
+
+// @ts-expect-error A request names what it asks for, among those a connection carries out.
+connection.requestAsync([{ request: 'copy', handle: 3 }]);
+
+// @ts-expect-error A connection delivers through a function.
+domql.connect('deliver');

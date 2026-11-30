@@ -125,45 +125,47 @@ An owned write's target is kept by `OwnedWrites`, one for each set of the module
 
 ## The C# half
 
-This section outlines the C# half, which waits for its design, as [the decisions](decisions.md#d46) record.
+The C# half is DOMQL from a .NET application, as [the .NET half](../spec/dotnet.md) specifies it. It is DOMQL's own host of a [connection](../spec/connections.md), and keeps a copy of each result its watches deliver, as [keeping a copy of a result](../spec/results.md#results-keeping-a-copy) sets out. [D118](decisions.md#d118) records the connection and [D119](decisions.md#d119) the half.
 
-The C# half carries a watch to a .NET application, which starts a watch and receives its results; it is a caller that keeps its own copy of each result, as [keeping a copy of a result](../spec/results.md#results-keeping-a-copy) sets out. Its API follows the JavaScript one:
+| Part | What it does | Source |
+| --- | --- | --- |
+| The connection, in the browser | Carries a host's requests out in batches, answering each once its task ends, and sends the deliveries of each task together, a watch's paced by the acknowledgment of the one before it | `src/connections/Connection.mjs` |
+| Its module for .NET | Opens a connection whose deliveries reach .NET, each batch as text within a budget and as a stream beyond it | `nuget/scripts/domql.dotnet.js`, served beside the bundle |
+| The connection, in .NET | Queues the requests of one turn and sends them as one call once the connection has opened, routes each answer and delivery to its handle, and names each query by its key once the browser has made it | `DomqlConnection`, `DomqlRequest`, `DomqlReceiver` |
+| Owners and handles | Start operations for an owner, end every one of them in one request, and drop what an earlier generation delivered | `DomqlOwner`, `DomqlHandle`, `DomqlWatch<T>`, `DomqlSubscription<T>`, `DomqlExecution` |
+| The copy | Applies change sets by DOMQL's rules, and maps the copy onto the query's type | `DomqlChangeSet`, `DomqlQuery<T>` |
 
-| C# | Meaning |
-| --- | --- |
-| `Domql.Query(text, bindings)`, `Domql.Query<T>(text, bindings)`, and from a definition alike | Makes a query object, binding its parameters, as `domql.query` does |
-| `Domql.TryQuery(…)`, `Domql.TryQuery<T>(…)` | Attempts exactly what `Domql.Query` does, answering false with a diagnostic for a syntax or structure failure |
-| `query.Definition` | The query's immutable definition, without its bindings |
+### A turn, a task
 
-C# writes text, and names the type its result maps onto, or none:
+- **.NET's side.** A request is queued as it is made. The first of a turn posts a flush to the synchronization context it was made in, so it runs once the turn ends: every watch, subscription and execution the turn starts crosses in one call. The flush waits for the connection to open, and takes what is queued then, so the requests made while the module imports cross with the first batch.
+- **The browser's side.**
+  - A batch's answers settle once the task that carried its requests out has ended. A message posted to the window's own channel runs after that task's microtasks.
+  - A watch evaluates first in a microtask, so its snapshot answers its request, and so does an execution that settles at once, as a focus or an instant scroll does.
+  - Deliveries are queued as they happen, and a microtask sends the task's together.
+- **Answers and deliveries race.** The runtime orders no call's result before the calls the browser makes while it runs, so a delivery sent during a request's task may reach .NET before its answer. A watch holds such deliveries, and applies them in order after its answer's snapshot.
 
-```csharp
-public sealed record PanelState(double? Width, bool HasFocus);
+### Watches and their copies
 
-DomqlQuery<PanelState> typed = Domql.Query<PanelState>(
-    """
-    panel {
-        width = it.layoutSize?.inline,
-        hasFocus = it.focusWithin
-    }
-    """,
-    ("panel", panel));
+- **A watch in the browser** watches live state, so each change event carries its change set. Its first result answers its request, or is delivered whole.
+- **One delivery in flight.** Each later delivery waits for the acknowledgment of the batch holding the one before it. What arises meanwhile is joined: change sets concatenated, since they compose ([D65](decisions.md#d65)), unless the snapshot whole is shorter; a snapshot whole in place of what waits before it; a failure kept in its place.
+- **.NET applies, then acknowledges.** It applies a change set to its copy, a `JsonNode`, and maps it onto the query's type before the batch is acknowledged. The watch's handler is called after, one call at a time, with the latest result. So a slow handler never holds the next change set, and never sees a copy partly applied.
+- **An uncertain copy.** A change set that doesn't apply makes the copy uncertain. The watch asks for its snapshot whole, and skips change sets until it arrives.
+- **Reconnecting.** A host whose connection to the browser resumes calls `RefreshAsync`, which has every watch deliver its snapshot whole in one request.
 
-DomqlQuery untyped = Domql.Query("panel { size = it.layoutSize }", ("panel", panel));
-```
+### Events
 
-A `DomqlQuery<T>` answers a `T`, mapped by its declared contract, which matches the result's fields to the constructor parameters of `T` by name regardless of case, so a field `nearend` fills a parameter `NearEnd`, and reports an ambiguity where two fields differ only in case, since DOMQL itself tells them apart; a `DomqlQuery` answers a `DomqlSnapshot` giving structured access to its values. C# has no C# type standing for each vocabulary concept: a module contributes its declarations and implementations, and the text names what the query reads. `Domql.TryQuery` attempts exactly what `Domql.Query` does, making a query and checking the syntax and the structural rules that need no vocabulary, an empty object expression, a duplicate field and a reserved name among them, without resolving its vocabulary or evaluating anything, so a successful return means the query was made, not that it is ready to be carried out: a syntax or structure failure returns false with a diagnostic, and any other failure is thrown, never swallowed. A vocabulary failure, such as an unknown member, arrives when the query is resolved. C# cancels with a `CancellationToken` where JavaScript takes a `signal`.
+- **An event is delivered as it happens.** It is never held behind a watch's acknowledgment, nor joined, as [D69](decisions.md#d69) requires.
+- **.NET awaits its handler** before it answers the batch. So the event's acknowledgment in the browser follows the handler, and its answer answers the event source.
+- **A limit.** A batch sent while earlier ones have left 4,096 deliveries unacknowledged closes the connection; one task of many deliveries crosses whole, so a refresh of thousands of watches closes nothing.
 
-Its adapter owns the synchronization:
+### Queries and their keys
 
-- **Live state by default.** It watches live state, and takes its baseline from the first ready event's `args.snapshot`.
-- **One update at a time.** It queues the immutable changes after the baseline and delivers them in order, sending the next only once the receiving side acknowledges that the one before was applied completely. Acknowledgment follows application alone, never the application's handlers, and a failed delivery stops every further update of that watch.
-- **One ordered queue.** Every handle of a connection, its watches' changes and its subscriptions' occurrences alike, sends through one queue, bounded, never coalescing an occurrence, and failing explicitly where it overflows, so the receiving side hears them in the [order](../spec/api.md#api-order-across-handles) the JavaScript side's handlers did.
-- **No partial state.** No consumer observes a change set partly applied: access to the C# result during an update follows an explicit rule, a result whose application failed becomes unusable, and the application's handlers are notified once the update is applied.
-- **Obsolete watches rejected.** The receiving side rejects a delivery from an obsolete watch before applying it, through a token of its own for the watch it follows.
-- **Recovery from uncertainty.** Where applying an update throws, a call rejects, or a call times out leaving its outcome uncertain, the adapter first invalidates the old watch, so its late applications and acknowledgments change neither the replacement result nor the new queue, then disposes it and rebuilds the result from a fresh watch's baseline. Where the connection is lost with the components holding its results, their replacements start watches of their own; where it resumes with them, an update unanswered across the interruption is uncertain and recovered as a timeout is.
-- **Handler failures reported, not retried.** An exception from an application handler is reported without restarting synchronization, since the state was already accepted.
-- **One way of applying.** Its application of change sets passes a conformance corpus the JavaScript patcher passes too: each case a previous result, a change set and the result they give, reviewed independently of either applier, moves and escaped paths among them.
+- **A query's key.** Each query has a key in its connection, by its text and its declared types. Its text crosses with the first request that names it in a batch. Every request after the browser made it names it by its key alone. A query the browser refused crosses with its text again.
+- **Many panes, one text.** A page of fifty panes, each watching one query, sends its text once.
+
+### Crossings
+
+The calls each operation takes, between .NET and the browser, are [the .NET half's crossings](../spec/dotnet.md#dotnet-crossings). A first operation imports one module, the one the package serves beside the bundle.
 
 ## Decisions not taken
 

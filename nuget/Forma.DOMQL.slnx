@@ -1,4 +1,6 @@
 <Solution>
     <!-- Source -->
     <Project Path="Forma.DOMQL.csproj" />
+    <!-- Tests -->
+    <Project Path="../tests/dotnet/Forma.DOMQL.Tests.csproj" />
 </Solution>

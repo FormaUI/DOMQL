@@ -6,6 +6,10 @@ nuget/bin/
 nuget/obj/
 artifacts/
 
+# The .NET half's tests, as dotnet builds them.
+tests/dotnet/bin/
+tests/dotnet/obj/
+
 # What an IDE builds of the package consumer the full gate copies out of the repository.
 scripts/packages/*/bin/
 scripts/packages/*/obj/

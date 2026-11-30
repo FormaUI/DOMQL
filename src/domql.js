@@ -5,6 +5,7 @@
 
 import { SnapshotComparer } from './snapshots/SnapshotComparer.mjs';
 import { Behaviors } from './dom/Behaviors.mjs';
+import { Connection } from './connections/Connection.mjs';
 import { BrowserModule } from './dom/BrowserModule.mjs';
 import { DomqlQuery } from './dom/DomqlQuery.mjs';
 import { ExecutionHandle } from './dom/ExecutionHandle.mjs';
@@ -1097,6 +1098,18 @@ class Domql {
     }
 }
 
+/**
+ * Opens a connection that carries this instance's operations across a boundary as messages: the requests a host sends, and the deliveries `deliver` receives, each batch's promise settling once the host has applied it.
+ * A `deliver` that is no function is refused.
+ */
+const connect = (deliver, options) => {
+    if (typeof deliver !== 'function') {
+        throw NexoError.structure('DOMQL2022', 'A connection delivers through the function it is given, deliver(deliveries), which answers a promise that settles once the host has applied them', {});
+    }
+
+    return new Connection(domql, deliver, options ?? undefined);
+};
+
 /** The options a query takes, which an operation run directly is given beside its own. */
 const QUERY_OPTIONS = ['types', 'manifest'];
 
@@ -1148,6 +1161,7 @@ export const domql = Object.freeze({
     registerModule: (module, options) => Domql.registerModule(module, options),
     registerModuleLoader: (name, load, options) => Domql.registerModuleLoader(name, load, options),
     loadModulesAsync: modules => Domql.loadModulesAsync(modules),
+    connect: (deliver, options) => connect(deliver, options),
     info: Object.freeze({ versions: Object.freeze({ runtime: Versions.runtime, specification: Versions.specification, language: Versions.language }) }),
 });
 

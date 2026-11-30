@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- The C# half's tests: its connection driven through a browser that answers as DOMQL's connection does, and its applier through the change sets' conformance corpus. -->
+    <PropertyGroup>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+        <RootNamespace>Domql.Tests</RootNamespace>
+        <IsPackable>false</IsPackable>
+        <OutputType>Exe</OutputType>
+        <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="xunit.v3" Version="4.0.2" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\nuget\Forma.DOMQL.csproj" />
+    </ItemGroup>
+
+    <!-- The corpus the JavaScript applier passes too. -->
+    <ItemGroup>
+        <None Include="..\_conformance\change-sets.json" Link="change-sets.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>

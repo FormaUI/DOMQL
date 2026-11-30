@@ -46,6 +46,10 @@ A caller's use of the API, refused where it is made.
 | `DOMQL2019` | A watch's `delay` that is no number above 0, given to a schedule other than `delayed`, or missing from one that is |
 | `DOMQL2020` | A watch's `reportOn` that is no list of paths |
 | `DOMQL2021` | A query `domql.prepare` is given that gives `imports` of its own, since DOMQL reads its text with `Domql` supplied |
+| `DOMQL2022` | `domql.connect` given a deliver that is no function |
+| `DOMQL2023` | A [connection's](connections.md#connections-requests) request that names no request it carries out, or a list of requests that is no list |
+| `DOMQL2024` | A connection's request naming a query by a key no earlier request made |
+| `DOMQL2025` | A connection's request whose handle is no string or number, runs already, or runs no operation of the kind it asks for; or whose owner is no string, number or null |
 
 <a id="errors-validation"></a>
 
@@ -121,3 +125,8 @@ A failure while a request is carried out, located in the query where it concerns
 | `DOMQL5023` | A module's loader failing, its failure the error's `cause` |
 | `DOMQL5024` | An occurrence a throttled subscription dropped for a later one |
 | `DOMQL5025` | An answer a subscription gave an occurrence that the type its event source declares it answers refuses, or whose notation names no type, the refusal the error's `cause` |
+| `DOMQL5026` | A connection whose host left as many deliveries unacknowledged as its [limit](connections.md#connections-pacing) holds, which the next batch closes |
+| `DOMQL5027` | A request or a delivery of a connection that has closed |
+| `DOMQL5028` | In [the .NET half](dotnet.md#dotnet-queries), a result the type a query maps it onto can't hold |
+| `DOMQL5029` | In the .NET half, a change set that doesn't apply to a watch's copy, which then asks for its snapshot whole |
+| `DOMQL5030` | In the .NET half, a batch of requests that could not cross, or a delivery that could not be read, the runtime's failure its inner exception |

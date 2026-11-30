@@ -1,0 +1,137 @@
+[
+    {
+        "name": "replaces a field",
+        "previous": { "count": 1, "label": "a" },
+        "changes": [{ "op": "replace", "path": "/count", "value": 2 }],
+        "result": { "count": 2, "label": "a" }
+    },
+    {
+        "name": "replaces the whole result",
+        "previous": { "count": 1 },
+        "changes": [{ "op": "replace", "path": "", "value": { "count": 2, "label": "b" } }],
+        "result": { "count": 2, "label": "b" }
+    },
+    {
+        "name": "replaces a nested field with null",
+        "previous": { "panel": { "size": { "inline": 640, "block": 480 }, "hasFocus": false } },
+        "changes": [{ "op": "replace", "path": "/panel/size", "value": null }],
+        "result": { "panel": { "size": null, "hasFocus": false } }
+    },
+    {
+        "name": "replaces a null with an object",
+        "previous": { "panel": { "size": null } },
+        "changes": [{ "op": "replace", "path": "/panel/size", "value": { "inline": 10, "block": 20 } }],
+        "result": { "panel": { "size": { "inline": 10, "block": 20 } } }
+    },
+    {
+        "name": "adds an item inside a list",
+        "previous": { "items": [{ "key": "a1" }, { "key": "a3" }] },
+        "changes": [{ "op": "add", "path": "/items/1", "value": { "key": "a2" } }],
+        "result": { "items": [{ "key": "a1" }, { "key": "a2" }, { "key": "a3" }] }
+    },
+    {
+        "name": "adds an item at a list's end, by its length",
+        "previous": { "items": [{ "key": "a1" }] },
+        "changes": [{ "op": "add", "path": "/items/1", "value": { "key": "a2" } }],
+        "result": { "items": [{ "key": "a1" }, { "key": "a2" }] }
+    },
+    {
+        "name": "adds an item to an empty list",
+        "previous": { "items": [] },
+        "changes": [{ "op": "add", "path": "/items/0", "value": 7 }],
+        "result": { "items": [7] }
+    },
+    {
+        "name": "removes an item",
+        "previous": { "items": [{ "key": "a1" }, { "key": "a2" }, { "key": "a3" }] },
+        "changes": [{ "op": "remove", "path": "/items/0" }],
+        "result": { "items": [{ "key": "a2" }, { "key": "a3" }] }
+    },
+    {
+        "name": "moves an item forward, its path read once the item has left",
+        "previous": { "items": [{ "key": "a1" }, { "key": "a2" }, { "key": "a3" }] },
+        "changes": [{ "op": "move", "from": "/items/0", "path": "/items/2" }],
+        "result": { "items": [{ "key": "a2" }, { "key": "a3" }, { "key": "a1" }] }
+    },
+    {
+        "name": "moves an item back",
+        "previous": { "items": [{ "key": "a1" }, { "key": "a2" }, { "key": "a3" }] },
+        "changes": [{ "op": "move", "from": "/items/2", "path": "/items/0" }],
+        "result": { "items": [{ "key": "a3" }, { "key": "a1" }, { "key": "a2" }] }
+    },
+    {
+        "name": "changes inside an item where a move left it",
+        "previous": { "items": [{ "key": "a1", "selected": false }, { "key": "a2", "selected": false }] },
+        "changes": [
+            { "op": "move", "from": "/items/0", "path": "/items/1" },
+            { "op": "replace", "path": "/items/1/selected", "value": true }
+        ],
+        "result": { "items": [{ "key": "a2", "selected": false }, { "key": "a1", "selected": true }] }
+    },
+    {
+        "name": "removes, adds and moves in one change set, each where the one before left the list",
+        "previous": { "items": [{ "key": "a" }, { "key": "b" }, { "key": "c" }, { "key": "d" }] },
+        "changes": [
+            { "op": "remove", "path": "/items/1" },
+            { "op": "add", "path": "/items/0", "value": { "key": "e" } },
+            { "op": "move", "from": "/items/3", "path": "/items/1" }
+        ],
+        "result": { "items": [{ "key": "e" }, { "key": "d" }, { "key": "a" }, { "key": "c" }] }
+    },
+    {
+        "name": "reads escaped tokens, ~1 as / and ~0 as ~",
+        "previous": { "a/b": { "m~n": 1 } },
+        "changes": [{ "op": "replace", "path": "/a~1b/m~0n", "value": 2 }],
+        "result": { "a/b": { "m~n": 2 } }
+    },
+    {
+        "name": "reads ~01 as ~1, unescaping ~1 first",
+        "previous": { "~1": 1 },
+        "changes": [{ "op": "replace", "path": "/~01", "value": 2 }],
+        "result": { "~1": 2 }
+    },
+    {
+        "name": "replaces an item of a list of lists",
+        "previous": { "rows": [[1, 2], [3, 4]] },
+        "changes": [{ "op": "replace", "path": "/rows/1/0", "value": 5 }],
+        "result": { "rows": [[1, 2], [5, 4]] }
+    },
+    {
+        "name": "replaces a list whole",
+        "previous": { "items": [1, 2, 3] },
+        "changes": [{ "op": "replace", "path": "/items", "value": [4] }],
+        "result": { "items": [4] }
+    },
+    {
+        "name": "changes a result that is a list",
+        "previous": [{ "key": "a1" }, { "key": "a2" }],
+        "changes": [
+            { "op": "remove", "path": "/0" },
+            { "op": "add", "path": "/1", "value": { "key": "a3" } }
+        ],
+        "result": [{ "key": "a2" }, { "key": "a3" }]
+    },
+    {
+        "name": "applies two change sets concatenated, as a host joins those of consecutive events",
+        "previous": { "items": [{ "key": "a1" }, { "key": "a2" }], "count": 2 },
+        "changes": [
+            { "op": "add", "path": "/items/2", "value": { "key": "a3" } },
+            { "op": "replace", "path": "/count", "value": 3 },
+            { "op": "move", "from": "/items/2", "path": "/items/0" },
+            { "op": "remove", "path": "/items/2" },
+            { "op": "replace", "path": "/count", "value": 2 }
+        ],
+        "result": { "items": [{ "key": "a3" }, { "key": "a1" }], "count": 2 }
+    },
+    {
+        "name": "keeps numbers, Booleans, strings and nulls as they are",
+        "previous": { "values": [0, false, "", null] },
+        "changes": [
+            { "op": "replace", "path": "/values/0", "value": -1.5 },
+            { "op": "replace", "path": "/values/1", "value": true },
+            { "op": "replace", "path": "/values/2", "value": "é ☃" },
+            { "op": "replace", "path": "/values/3", "value": { "nested": [null] } }
+        ],
+        "result": { "values": [-1.5, true, "é ☃", { "nested": [null] }] }
+    }
+]

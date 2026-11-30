@@ -5,6 +5,7 @@ README.md
 package.json
 src/Versions.mjs
 src/common/ObjectUtils.mjs
+src/connections/Connection.mjs
 src/dom/Behaviors.mjs
 src/dom/BrowserExecutionImplementations.mjs
 src/dom/BrowserModule.mjs

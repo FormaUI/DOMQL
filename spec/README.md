@@ -38,6 +38,8 @@ Start with [queries](queries.md), which shows a query with its parameters and it
 8. [Executions](executions.md): executing once and running continuously.
 9. [Behaviors](behaviors.md): an operation's owner, a behavior's running instance, the commands that reach it, its occurrences and their acknowledgment, handling inside the native dispatch, and the state it offers.
 10. [The API](api.md): every entry point, operation and handle, the events a handle raises, their order across handles, lifetimes and errors.
-11. [Errors](errors.md): the codes of DOMQL's own conditions.
-12. [Examples](examples.md): a complete query with its document and result, and queries by what they ask.
-13. [Terms](terms.md): the glossary.
+11. [Connections](connections.md): DOMQL's operations carried across a boundary as messages, the requests a host sends and the deliveries it receives, and how a watch's are paced.
+12. [The .NET half](dotnet.md): DOMQL from a .NET application: its connection, its queries and the types their results map onto, its owners, watches, subscriptions and executions, and the calls each takes.
+13. [Errors](errors.md): the codes of DOMQL's own conditions.
+14. [Examples](examples.md): a complete query with its document and result, and queries by what they ask.
+15. [Terms](terms.md): the glossary.

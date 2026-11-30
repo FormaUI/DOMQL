@@ -10,6 +10,8 @@ export default defineConfig({
             { find: '#domql/', replacement: resolved('../src/') },
             // Nexo's sources, which the integration tests alone reach as `#nexo/`, through the linked checkout and never through the package's exports.
             { find: '#nexo/', replacement: resolved('../node_modules/@formaui-net/nexo/src/') },
+            // The bundle beside the module a .NET connection opens, which its tests read as the sources it is bundled from.
+            { find: /^\.\/domql\.js$/, replacement: resolved('../src/domql.js') },
         ],
     },
     test: {

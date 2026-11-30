@@ -11,6 +11,8 @@ buildMultiTargeting/formaui-net.DOMQL.targets
 buildTransitive/formaui-net.DOMQL.targets
 formaui-net.DOMQL.nuspec
 lib/net11.0/Forma.DOMQL.dll
+lib/net11.0/Forma.DOMQL.xml
 package/services/metadata/core-properties/nuget.psmdcp
 staticwebassets/domql.d.ts
+staticwebassets/domql.dotnet.js
 staticwebassets/domql.js

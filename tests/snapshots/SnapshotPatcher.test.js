@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import { nexo } from '@formaui-net/nexo';
 import { SnapshotPatcher } from '#domql/snapshots/SnapshotPatcher.mjs';
@@ -361,6 +364,19 @@ describe('SnapshotPatcher', () => {
             ['an operation a change set does not have', [{ op: 'copy', from: '/rows/0', path: '/rows/1' }]],
         ])('refuses %s', (_, operations) => {
             expect(() => SnapshotPatcher.applyInPlace(thaw({ rows: [{ k: 'a' }] }), operations)).toThrow(TypeError);
+        });
+    });
+
+    describe('the conformance corpus', () => {
+        // Each case a previous result, a change set and the result they give, which the C# half's applier passes too.
+        const cases = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '_conformance', 'change-sets.json'), 'utf8'));
+
+        it.each(cases.map(entry => [entry.name, entry]))('%s', (name, { previous, changes, result }) => {
+            const target = structuredClone(previous);
+
+            SnapshotPatcher.applyInPlace(target, changes);
+
+            expect(target).toEqual(result);
         });
     });
 });

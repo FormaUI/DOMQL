@@ -2,7 +2,7 @@
 
 ## Current state
 
-**DOMQL is in its preview, `1.0.0-preview.2`. Its vocabulary, queries, watches, events, executions and behaviors are implemented on Nexo's language `1.0.0-preview.3`, definition version 38. The specification describes DOMQL's `1.0.0-preview.2`, which the implementation follows: the DOM declared as DOMQL's own types, read through the `Domql` module every query imports. Every [planned capability](#planned-capabilities) is implemented or declined but the C# half's, A1 and A5's queue, which wait for its design.**
+**DOMQL is in its preview, `1.0.0-preview.2`. Its vocabulary, queries, watches, events, executions and behaviors are implemented on Nexo's language `1.0.0-preview.3`, definition version 38. The specification describes DOMQL's `1.0.0-preview.2`, which the implementation follows: the DOM declared as DOMQL's own types, read through the `Domql` module every query imports. Every [planned capability](#planned-capabilities) is implemented or declined, the C# half's among them.**
 
 | Version | Implementation | Specification |
 | --- | --- | --- |
@@ -12,7 +12,7 @@
 
 - **The language DOMQL runs on.** DOMQL follows Nexo's language `1.0.0-preview.3`, which Nexo's release `1.0.0-preview.4` carries, the version of Nexo's npm package DOMQL installs, as [D108](decisions.md#d108), [D109](decisions.md#d109) and [D114](decisions.md#d114) record, and its documents link to [Nexo's documents at that tag](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/spec/README.md), moving with the pin. The language was called Lexica before the [migration](#migration-to-nexo).
 - **Packages.** The bundle and type declarations are built, with Nexo bundled inside `domql.js`. The npm package holds DOMQL's sources, which import Nexo's package, and the NuGet package the bundle. Both carry the runtime version, and `release.yml` publishes each from a release's tag: the NuGet package from `1.0.0-preview.1`, and the npm package from `1.0.0-preview.2`.
-- **The C# half** waits for its design, as [D46](decisions.md#d46) records.
+- **The C# half** is implemented: a [connection](../spec/connections.md) carries DOMQL's operations across a boundary, and [the .NET half](../spec/dotnet.md) is DOMQL's own host of one, as [D118](decisions.md#d118) and [D119](decisions.md#d119) record.
 
 The [specification](../spec/README.md) defines the contract, and the [design](domql-design.md) explains the architecture. The [version history](../VERSION-HISTORY.md) records what each version changed, and the [changelog](../CHANGELOG.md) each release of the packages. This file tracks DOMQL's implementation and its remaining work. "Implemented" means built and tested in the gate for the current implementation version; it does not imply that later specification changes are implemented.
 
@@ -22,10 +22,10 @@ The [specification](../spec/README.md) defines the contract, and the [design](do
 
 | Work | State |
 | --- | --- |
-| [The C# half](#the-c-half) | Waits for its design |
-| [Planned capabilities](#planned-capabilities) | The C# half's alone remain, waiting for its design |
+| [The C# half](#the-c-half) | Implemented |
+| [Planned capabilities](#planned-capabilities) | Each implemented or declined |
 | [Release](#release) | `1.0.0-preview.3` is released; `1.0.0-preview.4`, on the specification `1.0.0-preview.2`, is unreleased |
-| [What 1.0 requires](#what-1-0-requires) | Six requirements, two met |
+| [What 1.0 requires](#what-1-0-requires) | Six requirements, three met |
 
 - **A specification version collects the changes between two releases.** A change to DOMQL's contract joins the [version history](../VERSION-HISTORY.md)'s newest entry while it reads *Unreleased*, and opens the next version's entry once it is released, as [D79](decisions.md#d79) records.
 - **A breaking change says how to migrate.** Since the beta, a version's entry in the [version history](../VERSION-HISTORY.md) says how to migrate beside each thing it breaks.
@@ -127,13 +127,13 @@ Each feature, the contract that states it, its state in the implementation, and 
 | Change sets that compose by concatenation, which a host coalesces, or replaces with the latest snapshot | [Composing](../spec/results.md#results-composing), [coalescing](../spec/results.md#results-coalescing) | Implemented, as [D65](decisions.md#d65) records | [`alpha.310`](../VERSION-HISTORY.md#v1-0-0-alpha-310) |
 | A refresh that takes new samples of the maintained members its watch reads, `refreshAsync({ resample: true })`, and a refresh's `signal` | [Resampling](../spec/watches.md#watching-resampling) | Implemented, as [D66](decisions.md#d66) records | [`alpha.311`](../VERSION-HISTORY.md#v1-0-0-alpha-311) |
 | Modules loaded on request: a loader by a module's name, `domql.registerModuleLoader`, and `domql.loadModulesAsync`, which loads what a query imports | [Loading a module on request](../spec/vocabulary.md#extension-modules-loading) | Implemented, as [D68](decisions.md#d68) records | [`alpha.313`](../VERSION-HISTORY.md#v1-0-0-alpha-313) |
-| What DOMQL delivers reaches its handlers in the order it happens, across handles, subscriptions and owners, and calls to several handles take effect in the order they are made | [Order across handles](../spec/api.md#api-order-across-handles) | Implemented, as [D69](decisions.md#d69) records; the C# half's queue waits with it | [`alpha.314`](../VERSION-HISTORY.md#v1-0-0-alpha-314) |
+| What DOMQL delivers reaches its handlers in the order it happens, across handles, subscriptions and owners, and calls to several handles take effect in the order they are made | [Order across handles](../spec/api.md#api-order-across-handles) | Implemented, as [D69](decisions.md#d69) records, and carried across a boundary by a connection, as [D118](decisions.md#d118) records | [`alpha.314`](../VERSION-HISTORY.md#v1-0-0-alpha-314) |
 | Reactions, once executions a subscription carries out inside each event's delivery, bound to the event's value, whose results reach the handler after it | [Reactions](../spec/events.md#events-reactions) | Implemented, as [D71](decisions.md#d71) records | [`alpha.316`](../VERSION-HISTORY.md#v1-0-0-alpha-316) |
 | The element a watch's list item came from, `watch.sourceOf(...path)`, for a handler in the browser | [`sourceOf`](../spec/watches.md#watching-source-elements) | Implemented, as [D72](decisions.md#d72) records | [`alpha.317`](../VERSION-HISTORY.md#v1-0-0-alpha-317) |
 | Delivery options: a delayed schedule a refresh flushes, reporting on parts, and a subscription's throttle | [The delayed schedule](../spec/watches.md#watching-delayed), [reporting on parts](../spec/results.md#results-reporting-on-parts), [throttling](../spec/events.md#events-throttling) | Implemented, as [D73](decisions.md#d73) records | [`alpha.318`](../VERSION-HISTORY.md#v1-0-0-alpha-318) |
 | The beta, its promise and the changelog | [Version history](../VERSION-HISTORY.md#v1-0-0-beta-1), [changelog](../CHANGELOG.md) | Implemented, as [D75](decisions.md#d75) records | [`beta.1`](../VERSION-HISTORY.md#v1-0-0-beta-1) |
 | The preview, the beta's promise under FormaUI Versioning's name for it | [Stages](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#stages) | Implemented, as [D106](decisions.md#d106) records | [`preview.1`](../VERSION-HISTORY.md#v1-0-0-preview-1) |
-| The C# half | [Design](domql-design.md#the-c-half) | Waits for its design | — |
+| The C# half: a connection, and the .NET half over it, mapping results onto types and keeping a copy of each watch's | [Connections](../spec/connections.md), [the .NET half](../spec/dotnet.md) | Implemented, as [D118](decisions.md#d118) and [D119](decisions.md#d119) record | [`preview.2`](../VERSION-HISTORY.md#v1-0-0-preview-2) |
 
 <a id="migration-to-nexo"></a>
 <a id="implementation-plan"></a>
@@ -156,18 +156,14 @@ Contracts: [Queries](../spec/queries.md), [types](../spec/vocabulary.md#vocabula
 
 ## The C# half
 
-**Waits for its design.** The C# half is out of the current work until it is designed, as [D46](decisions.md#d46) records; the outline below is where its design starts.
+**Implemented.** [D118](decisions.md#d118) and [D119](decisions.md#d119) record it, in place of the outline [D46](decisions.md#d46) waited with.
 
-The C# half follows the migration, so its API is built on the final query text, imports, definition version and result representations, never reworked after them.
+- **A connection,** `domql.connect`, carries a host's requests in batches, answered as their task ends, and sends each task's deliveries together, a watch's paced by its acknowledgment and an event behind nothing.
+- **The .NET half:** `DomqlConnection`, one for each browser runtime; owners that end every operation they started in one request; watches keeping a copy by change sets; subscriptions whose handlers answer their events; continuous and once executions; and failures carried with their code, kind and location.
+- **One way of applying:** the conformance corpus, `tests/_conformance/change-sets.json`, which DOMQL's JavaScript applier and the .NET half's both pass.
+- **Its tests** run in the gate: the connection's in Node, and the .NET half's through a browser that answers as the connection does.
 
-- **Its API,** as [the design](domql-design.md#the-c-half) sets out: `Domql.Query` and `Domql.Query<T>` from text or a definition, binding its parameters; `Domql.TryQuery`, answering false with a diagnostic for a syntax or structure failure; and `query.Definition`. A `DomqlQuery<T>` maps a result onto `T` by its declared contract, and a `DomqlQuery` answers a `DomqlSnapshot`.
-- **Results:** lists, dictionaries and pairs mapped onto `T` and read through a `DomqlSnapshot` by their exported forms.
-- **Imports:** `Domql`, which DOMQL supplies to every query, applied as the JavaScript half applies it.
-- **Its adapter's synchronization:** live state with its baseline from the first ready event, one update at a time, no partial state, obsolete watches rejected, recovery from uncertainty, and handler failures reported, not retried.
-- **One way of applying:** its application of change sets passes the conformance corpus the JavaScript patcher passes too.
-- **Diagnostics:** an error of the language it reports keeps its code.
-
-**Completion:** the C# half passes the gate, its conformance corpus included.
+**Remaining:** a test that drives the .NET half through a real browser and a .NET host, as the full gate drives the packages.
 
 Contracts: [The C# half](domql-design.md#the-c-half), [keeping a copy of a result](../spec/results.md#results-keeping-a-copy).
 
@@ -181,7 +177,7 @@ The language's part is Nexo's already, adopted with the [migration](#migration-t
 
 **The order of the work:**
 
-1. **The C# half** (A1), with its queue of ordered delivery (A5), once it is designed, as [D46](decisions.md#d46) records.
+1. **The C# half** (A1), with its queue of ordered delivery (A5), implemented, as [D118](decisions.md#d118) and [D119](decisions.md#d119) record.
 
 <a id="planned-vocabulary"></a>
 
@@ -245,7 +241,7 @@ None remains: C1 to C14 are implemented, as [the features](#the-host) show, each
 
 ### API and host
 
-Only the C# half's remain, A1 and A5's queue, both waiting for its design ([D46](decisions.md#d46)). A2 to A10 are implemented, as [the features](#the-host) show, or declined where their decisions say why. What their decisions settled:
+A1 and A5's queue are implemented, as [D118](decisions.md#d118) and [D119](decisions.md#d119) record. A2 to A10 are implemented, as [the features](#the-host) show, or declined where their decisions say why. What their decisions settled:
 
 - Change sets compose by concatenation, so a host coalesces them itself ([D65](decisions.md#d65)).
 - A refresh takes new samples where it is asked to, and delivering an equal result needs nothing new ([D66](decisions.md#d66)).
@@ -259,8 +255,8 @@ Only the C# half's remain, A1 and A5's queue, both waiting for its design ([D46]
 
 | | Addition |
 | --- | --- |
-| A1 | **The C# half,** waiting for its design, as [outlined](#the-c-half): typed queries mapped onto records, watches, once and continuous executions and subscriptions, with failures reported, never discarded. Its acknowledgement follows the application of an update, never the application's handlers |
-| A5 | **The C# half's queue of ordered delivery:** bounded, never coalesced, failing explicitly on overflow, carrying across the boundary the order the JavaScript side already keeps. It waits with A1 |
+| A1 | **The C# half,** implemented, as [the .NET half](../spec/dotnet.md) sets out: typed queries mapped onto records, watches, once and continuous executions and subscriptions, with failures reported, never discarded. Its acknowledgement follows the application of an update, never the application's handlers |
+| A5 | **The C# half's queue of ordered delivery:** bounded, never coalesced, failing explicitly on overflow, carrying across the boundary the order the JavaScript side already keeps. Implemented by the [connection](../spec/connections.md#connections-pacing) |
 
 <a id="planned-timing"></a>
 
@@ -308,7 +304,7 @@ Nexo's packages are published from its `1.0.0-preview.1`, as its [release](https
 
 - The documents and the module API were audited, and the behavior of a cast inside an optional enclosed access was settled.
 - The specification and the runtime both took `1.0.0-beta.1`. The contract is that of `1.0.0-alpha.318`, unchanged.
-- No breaking redesign is planned. The C# half (A1) and A5's queue wait for their design, as [D46](decisions.md#d46) records. The [deferred work](#deferred) and the design's [decisions not taken](domql-design.md#decisions-not-taken) document the other limitations.
+- No breaking redesign is planned. The [deferred work](#deferred) and the design's [decisions not taken](domql-design.md#decisions-not-taken) document the other limitations.
 - A break from here on says how to migrate, beside it, in the [version history](../VERSION-HISTORY.md), and a change a caller can notice is listed in the [changelog](../CHANGELOG.md).
 
 <a id="what-1-0-requires"></a>
@@ -321,7 +317,7 @@ Nexo's packages are published from its `1.0.0-preview.1`, as its [release](https
 | --- | --- | --- |
 | **Nexo's 1.0.** DOMQL runs on Nexo's 1.0, from its published packages. | DOMQL's contract holds the language its queries are written in, so it promises no more than Nexo does. | Nexo is in its preview, at `1.0.0-preview.4`, as [what Nexo's 1.0 requires](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/features-status.md#what-1-0-requires) sets out. |
 | **Contracts settled.** No decision is open, and each [deferred](#deferred) item and [decision not taken](domql-design.md#decisions-not-taken) is shown to land without a break. | What may still change after 1.0 must be able to change compatibly. | Holds: no decision is open, and each [deferred](#deferred) item and [decision not taken](domql-design.md#decisions-not-taken) lands as an addition or within the implementation. A watch's promise to evaluate its whole query each time was the one that would have made evaluating less a break; [what an evaluation gives](../spec/watches.md#watching-what-an-evaluation-gives) now leaves it to DOMQL. |
-| **The C# half decided.** It is designed, or decided to follow 1.0 as an addition. | It waits for the owner's design, as [D46](decisions.md#d46) records, and a .NET application may need it to drive DOMQL. | Waits for its design. |
+| **The C# half decided.** It is designed, or decided to follow 1.0 as an addition. | A .NET application may need it to drive DOMQL. | Holds: the connection and the .NET half are implemented, as [D118](decisions.md#d118) and [D119](decisions.md#d119) record. |
 | **Published.** DOMQL's packages are on npm and NuGet, tested as consumers install them. | A caller pins a release it can install. | Holds: the NuGet package is published from `1.0.0-preview.1` and the npm package from `1.0.0-preview.2`, each verified as consumers install it before its release. |
 | **Used for real.** Forma's own scripts run as DOMQL queries, watches, subscriptions and executions on a published release. | The [planned capabilities](#planned-capabilities) came from reading those scripts, and only running them settles the contract. | Planned. |
 | **A release candidate that breaks nothing.** `1.0.0-rc.1` is released once the rest hold, and Forma takes it with no change but its version. `1.0.0` is its contract, unchanged. | It is the last check that nothing still needs to break. | Waits for the rest. |
