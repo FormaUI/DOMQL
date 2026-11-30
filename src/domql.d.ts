@@ -571,11 +571,11 @@ export interface DomqlMemberImplementationInput {
     readonly samples?: readonly unknown[];
     /**
      * An event source: the function each event is handed to, `deliver(event)`. A continuous execution: the function each occurrence is handed to, `deliver(source, value)`, by the name of its module's event source. Each
-     * answers a promise that settles once each subscription has applied what it delivered, and never throws.
+     * answers a promise that settles once each subscription has applied what it delivered, fulfilled with the first subscription's answer where the event source declares `answers`, and with undefined otherwise, and never throws.
      */
     readonly deliver?: {
-        (event: unknown): Promise<void>;
-        (source: string, value: unknown): Promise<void>;
+        (event: unknown): Promise<unknown>;
+        (source: string, value: unknown): Promise<unknown>;
     };
     /** A once execution: the signal that aborts it. */
     readonly signal?: AbortSignal;
@@ -612,6 +612,11 @@ export interface DomqlMemberDeclaration {
      * An event source of occurrences declares no `impl` and no parameters.
      */
     behavior?: string;
+    /**
+     * An event source: the type its subscription answers each event with, in type notation, written as a declared binding's type is, as `String?` or `Culture.Destination?`. The acknowledgment its `deliver` answers fulfils
+     * with the first subscription's answer, its handler's return or what the promise it returns fulfils with, captured as that type.
+     */
+    answers?: string;
     /** The form its arguments take where it has parameters, an optional one included: one for each parameter, in order, the required ones before the optional ones, or one options object whose fields supply them; a function alone takes it. */
     arguments?: 'positional' | 'options';
     /** Its parameters; a property takes none. */

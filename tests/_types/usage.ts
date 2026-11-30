@@ -268,6 +268,7 @@ const ownedWatch: DomqlWatch<number> = domql.query<number>('panel.children.count
 
 // An event source of a behavior names it, and the behavior hands it each occurrence, awaiting its acknowledgment where it needs one.
 const drops: DomqlMemberDeclaration = { name: 'drops', kind: 'function', invokedBy: 'host', requestKind: 'subscription', behavior: 'dropZone', result: 'Domql.Element' };
+const destinations: DomqlMemberDeclaration = { name: 'destinations', kind: 'function', invokedBy: 'host', requestKind: 'subscription', behavior: 'dropZone', result: 'String', answers: 'String?' };
 const dropZone: DomqlMemberDeclaration = {
     name: 'dropZone',
     kind: 'function',
@@ -276,7 +277,7 @@ const dropZone: DomqlMemberDeclaration = {
     executionMode: 'continuous',
     impl: ({ receiver, deliver }) => {
         const drop = async (event: Event) => {
-            const applied: Promise<void> | undefined = deliver?.('drops', event.target);
+            const applied: Promise<unknown> | undefined = deliver?.('drops', event.target);
 
             await applied;
         };
@@ -519,4 +520,4 @@ const listed: DomqlDefinitionNode = { kind: 'list', items: [{ kind: 'literal', v
 const last: DomqlDefinitionNode = { kind: 'indexerAccess', receiver: { kind: 'local', name: 'rows' }, argument: { kind: 'fromEndIndex', offset: { kind: 'literal', value: 1 } } };
 const imported: DomqlDefinition = { version: 38, imports: [{ module: 'Domql' }], expression: { kind: 'memberAccess', receiver: { kind: 'namespace', name: 'Domql' }, name: 'document' } };
 
-export { routing, following, painting, styled, trapped, counting, drops, dropZone, release, owned, released, ownedCount, ownedWatch, bound, version, specificationVersion, languageVersion, formatted, formattedText, kind, typeText, count, anything, waited, shorthand, selected, selectedAsync, selectedWatch, key, listening, status, snapshot, failure, ready, refreshed, viewed, viewStatus, viewReady, smaller, held, livingSnapshot, livingReady, livingRefreshed, watchedAgain, keptAgain, clicking, source, moved, stepped, trapping, reported };
+export { routing, following, painting, styled, trapped, counting, drops, destinations, dropZone, release, owned, released, ownedCount, ownedWatch, bound, version, specificationVersion, languageVersion, formatted, formattedText, kind, typeText, count, anything, waited, shorthand, selected, selectedAsync, selectedWatch, key, listening, status, snapshot, failure, ready, refreshed, viewed, viewStatus, viewReady, smaller, held, livingSnapshot, livingReady, livingRefreshed, watchedAgain, keptAgain, clicking, source, moved, stepped, trapping, reported };

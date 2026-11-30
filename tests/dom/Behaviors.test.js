@@ -285,8 +285,8 @@ describe('Behaviors\' occurrences', () => {
     const hostCall = (name, overrides) => ({ name, kind: 'function', invokedBy: 'host', ...overrides });
 
     /**
-     * A module of a zone behavior, `zone(label)`, whose instance delivers what `drop(key)` and `hover(key)` give it to its event sources `drops` and `hovers`, and its deliver as it was given; and `beats`, an event
-     * source of its own implementation, whose deliver the tests keep.
+     * A module of a zone behavior, `zone(label)`, whose instance delivers what `drop(key)`, `hover(key)` and `ask(key)` give it to its event sources `drops`, `hovers` and `asks`, the last answered with a drop, and keeps
+     * its deliver as it was given; and `beats`, an event source of its own implementation, whose deliver the tests keep.
      */
     const zonesModule = () => isolated.createModule('Zones', {
         types: [
@@ -302,6 +302,7 @@ describe('Behaviors\' occurrences', () => {
                                 label, deliver,
                                 drop: key => deliver('drops', { key, label: instance.label }),
                                 hover: key => deliver('hovers', { key, label: instance.label }),
+                                ask: key => deliver('asks', { key, label: instance.label }),
                                 update: (receiver, next) => Object.assign(instance, next),
                                 dispose: () => {},
                             };
@@ -313,6 +314,7 @@ describe('Behaviors\' occurrences', () => {
                     }),
                     hostCall('drops', { requestKind: 'subscription', behavior: 'zone', result: 'Drop' }),
                     hostCall('hovers', { requestKind: 'subscription', behavior: 'zone', result: 'Drop' }),
+                    hostCall('asks', { requestKind: 'subscription', behavior: 'zone', result: 'Drop', answers: 'Zones.Drop?' }),
                 ],
             },
         ],
@@ -570,6 +572,65 @@ describe('Behaviors\' occurrences', () => {
             expect(reported).toEqual([expect.objectContaining({ message: 'broken handler' })]);
         });
 
+        it('fulfils with the answer of the first subscription to a source that answers, captured as the type it declares, once every subscription has applied the occurrence', async () => {
+            let finish;
+            let isSettled = false;
+
+            listen('asks', { zone }, {}, args => ({ key: `${args.value.key}!`, label: 'first', extra: true }));
+            listen('asks', { zone }, {}, () => new Promise(resolve => {
+                finish = resolve;
+            }).then(() => ({ key: 'second', label: 'second' })));
+            // A later subscription's answer is never taken, so one the type would refuse fails nothing.
+            listen('asks', { zone }, {}, () => ({ key: 3 }));
+            run({ zone });
+
+            const answered = zones[0].ask('a');
+
+            answered.then(() => {
+                isSettled = true;
+            });
+            await Promise.resolve();
+            expect(isSettled).toBe(false);
+
+            finish();
+            await expect(answered).resolves.toEqual({ key: 'a!', label: 'first' });
+            expect(reported).toEqual([]);
+        });
+
+        it('takes no answer a handler gives once its subscription has ended, which rejected the occurrence with DOMQL5017 as it ended', async () => {
+            let finish;
+            const { listener } = listen('asks', { zone }, {}, () => new Promise(resolve => {
+                finish = resolve;
+            }));
+
+            run({ zone });
+
+            const answered = zones[0].ask('a');
+
+            listener.dispose();
+            finish({ key: 3 });
+
+            await expect(answered).rejects.toMatchObject({ code: 'DOMQL5017' });
+            await Promise.resolve();
+            expect(reported).toEqual([]);
+        });
+
+        it('answers with what the promise its handler returns fulfils with, null where the handler answers nothing, and rejects an answer its type refuses with DOMQL5025, reporting it', async () => {
+            listen('asks', { zone }, {}, ({ value: { key } }) => {
+                if (key === 'none') {
+                    return undefined;
+                }
+
+                return key === 'wrong' ? { key: 3, label: 'wrong' } : Promise.resolve({ key, label: 'later' });
+            });
+            run({ zone });
+
+            await expect(zones[0].ask('a')).resolves.toEqual({ key: 'a', label: 'later' });
+            await expect(zones[0].ask('none')).resolves.toBeNull();
+            await expect(zones[0].ask('wrong')).rejects.toMatchObject({ kind: 'evaluation', code: 'DOMQL5025', cause: expect.objectContaining({ code: 'NEXO2045' }) });
+            expect(reported).toEqual([expect.objectContaining({ code: 'DOMQL5025' })]);
+        });
+
         it('rejects where no subscription listens, or one ends before it applies the occurrence, with DOMQL5017', async () => {
             run({ zone });
 
@@ -693,6 +754,29 @@ describe('Behaviors\' occurrences', () => {
             await expect(deliver(2)).rejects.toMatchObject({ code: 'DOMQL5017' });
             expect(received).toEqual([1]);
         });
+
+        it('answers an event an event source of a module\'s own delivers with its subscription\'s answer, where the source declares one', async () => {
+            let deliver;
+
+            isolated.registerModule(isolated.createModule('Questions', {
+                types: [{
+                    name: 'QuestionElements', kind: 'extension', target: 'Domql.Element',
+                    members: [hostCall('questions', {
+                        requestKind: 'subscription', result: 'Number', answers: 'Number?',
+                        impl: ({ deliver: delivers }) => {
+                            deliver = delivers;
+
+                            return { stop: () => {} };
+                        },
+                    })],
+                }],
+            }));
+
+            const questions = isolated.query('import Questions\nzone:questions()', { zone }).subscribe((sender, args) => args.value * 2);
+
+            await expect(deliver(21)).resolves.toBe(42);
+            questions.dispose();
+        });
     });
 
     describe('a behavior\'s event source', () => {
@@ -718,6 +802,14 @@ describe('Behaviors\' occurrences', () => {
                 message: 'An event source of a behavior delivers each occurrence the behavior hands it, which no argument selects, so it declares no parameters',
                 module: 'Desk', type: 'DeskElements', declaration: 'glows', declarationKey: 'parameters',
             });
+        });
+
+        it('is the one declaration that answers, refused where anything else declares answers, or answers no type by its notation, with DOMQL4016', () => {
+            const refusal = 'An event source declares what its subscription answers each event with as answers, the type of the answer, written as the type of a declared binding is; nothing else answers';
+
+            expect(refusalOf([lamp, hostCall('switch', { requestKind: 'execution', executionMode: 'once', behavior: 'lamp', result: 'Number', answers: 'Number' })])).toEqual({ code: 'DOMQL4016', message: refusal, module: 'Desk', type: 'DeskElements', declaration: 'switch', declarationKey: 'answers' });
+            expect(refusalOf([lamp, { name: 'brightness', kind: 'property', result: 'Number', answers: 'Number' }]).code).toBe('DOMQL4016');
+            expect(refusalOf([lamp, hostCall('glows', { requestKind: 'subscription', behavior: 'lamp', result: 'Number', answers: '' })]).code).toBe('DOMQL4016');
         });
 
         it('is refused where its behavior is no continuous execution of its module', () => {

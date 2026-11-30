@@ -66,6 +66,15 @@ What a behavior reports, a drop, a move, a placement or an editor's change, is a
 
 The `deliver` an event source of a module's own implementation receives answers the same acknowledgment, of its one subscription.
 
+<a id="behaviors-answers"></a>
+
+**Answers.** An event source that declares `answers`, the type of an answer in type notation, written as a [declared binding's](queries.md#making-a-query-declared-types) type is, is answered by its subscriptions, so a behavior that asks what to do learns it from the same delivery:
+
+- **What a subscription answers.** Its handler answers the occurrence with what it returns, or with what the promise it returns fulfils with.
+- **What `deliver` answers.** Its promise fulfils, once every subscription has applied the occurrence, with the answer of the first to subscribe, captured as the declared type as a binding of that type is: its declared fields alone, null where the handler answers nothing and the type takes null. The answers of the subscriptions after it are not taken, so nothing checks them, as for a source that declares none.
+- **An answer the type refuses** is the handler's failure: the promise rejects with `DOMQL5025`, located at the subscription, its `cause` the refusal, which goes to the window's error reporting as well. A notation that names no type is refused so too, as the first answer is captured, since a notation is read as a binding's type is, where a value is given.
+- **A source that declares none** fulfils with undefined, whatever its handlers return.
+
 <a id="behaviors-synchronous-handling"></a>
 
 ## Handling inside the native dispatch

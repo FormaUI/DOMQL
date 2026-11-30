@@ -186,12 +186,13 @@ export class Behaviors {
 
     /**
      * Hands an occurrence of the running instance to every subscription of its source listening for its owner on its receiver, in the order they subscribed, each projecting it and calling its handler before this returns,
-     * and answers a promise that settles once each has applied it, or rejects with the first failure, and with `DOMQL5017` where none listens.
+     * and answers a promise that settles once each has applied it, fulfilled with the answer of the first to subscribe, whose answer alone is taken, which a source that answers nothing gives as undefined, or rejects
+     * with the first failure, and with `DOMQL5017` where none listens.
      * @param {RunningBehavior} running The instance delivering it.
      * @param {string} source The event source it is an occurrence of.
      * @param {unknown} value The occurrence.
      * @param {object} location Where the behavior stands, which a delivery no subscription hears is located at.
-     * @returns {Promise<void>}
+     * @returns {Promise<unknown>}
      */
     deliver(running, source, value, location) {
         const receivers = this.#listening.get(Behaviors.#keyOf(running.module, running.name, source))?.get(running.owner)?.get(running.receiver);
@@ -200,13 +201,13 @@ export class Behaviors {
             return this.#unheardBy(running, source, location);
         }
 
-        // One subscription's acknowledgment is the delivery's, fulfilled with nothing as it applies the occurrence, or rejected with its failure, as joining it alone would be.
+        // One subscription's acknowledgment is the delivery's, fulfilled with its answer as it applies the occurrence, or rejected with its failure, as joining it alone would be.
         if (receivers.length === 1) {
             return receivers[0](value);
         }
 
-        // A handler that subscribes or stops another as it receives the occurrence changes who hears the next, never this one.
-        return Promise.all([...receivers].map(receive => receive(value))).then(() => undefined);
+        // A handler that subscribes or stops another as it receives the occurrence changes who hears the next, never this one. The first to subscribe answers, and the others' answers are not taken.
+        return Promise.all([...receivers].map((receive, index) => receive(value, index === 0))).then(([answer]) => answer);
     }
 
     /** The rejection of an occurrence of the running instance's source that no subscription hears, made at the first and answered until a subscription to the source listens for it. */

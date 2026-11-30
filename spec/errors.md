@@ -85,6 +85,7 @@ A module refused as it is created or registered, a module loaded on request that
 | `DOMQL4013` | An event source of a behavior declaring an `impl` or parameters, which DOMQL carries out |
 | `DOMQL4014` | A module's loader answering no module of its name |
 | `DOMQL4015` | A module loaded that is neither registered nor given a loader |
+| `DOMQL4016` | An `answers` declared by anything but an event source, or that is no string, or an empty one |
 
 <a id="errors-evaluation"></a>
 
@@ -118,3 +119,4 @@ A failure while a request is carried out, located in the query where it concerns
 | `DOMQL5022` | A maintained observation failing to take the new sample a refresh asked for, its failure the error's `cause` |
 | `DOMQL5023` | A module's loader failing, its failure the error's `cause` |
 | `DOMQL5024` | An occurrence a throttled subscription dropped for a later one |
+| `DOMQL5025` | An answer a subscription gave an occurrence that the type its event source declares it answers refuses, or whose notation names no type, the refusal the error's `cause` |

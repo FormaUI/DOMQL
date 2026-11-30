@@ -496,6 +496,11 @@ class Domql {
         return { set: (callback, delay) => window.setTimeout(callback, delay), clear: timer => window.clearTimeout(timer) };
     }
 
+    /** What captures a subscription's answer as the type its event source declares it answers with, through DOMQL's registry, as a binding of that type is captured; null where the source answers nothing. */
+    static #answerOf(notation) {
+        return notation === null ? null : answer => Domql.#moduleRegistry.createBindings({ answer }, { types: { answer: notation } }).readValue('answer');
+    }
+
     /**
      * Listens to the subscription's event source from the call on, so an event that follows the call is heard, and answers the event listener; a source that cannot start fails the call.
      * Each event is captured and projected through the object expression that follows the source, in the task the event is delivered in, and the handler receives the event listener and the result, or the failure. The source's receiver and arguments are evaluated once, as listening starts.
@@ -536,6 +541,7 @@ class Domql {
             observations: Domql.#getObservations(window),
             reportError: Domql.#createErrorReporter(window),
             handler,
+            answerOf: call => Domql.#answerOf(DispatchTable.get(call.declaration).answers),
             react,
             throttle: throttle ?? null,
             timers: throttle === undefined ? undefined : Domql.#timersOf(window),

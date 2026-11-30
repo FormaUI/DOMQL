@@ -123,8 +123,13 @@ export class DispatchTable {
             return null;
         }
 
-        const { invokedBy, requestKind, executionMode, impl, result, behavior } = member;
+        const { invokedBy, requestKind, executionMode, impl, result, behavior, answers } = member;
         const name = member.kind === 'indexer' && member.name == null ? '[]' : member.name;
+
+        // What an event source's subscription answers each event with, which the acknowledgment its source receives fulfils with; any other declaration answers nothing.
+        if (answers !== undefined && (invokedBy !== 'host' || requestKind !== 'subscription' || typeof answers !== 'string' || answers === '')) {
+            fail('DOMQL4016', 'An event source declares what its subscription answers each event with as answers, the type of the answer, written as the type of a declared binding is; nothing else answers', name, 'answers');
+        }
 
         if (invokedBy !== 'host') {
             for (const [key, value] of [['requestKind', requestKind], ['executionMode', executionMode]]) {
@@ -182,7 +187,7 @@ export class DispatchTable {
             }
         }
 
-        return { requestKind, executionMode: executionMode ?? null, implementation: impl, type, module, behavior: behavior ?? null };
+        return { requestKind, executionMode: executionMode ?? null, implementation: impl, type, module, behavior: behavior ?? null, answers: answers ?? null };
     }
 
     /** Why a declaration's `behavior` is refused. */
@@ -203,7 +208,7 @@ export class DispatchTable {
             return impl === undefined ? declaration : { ...declaration, impl: input => impl({ ...input, instance: behaviors?.find(module, behavior, input.env?.owner ?? null, input.receiver) ?? null }) };
         }
 
-        const { requestKind, executionMode, impl, behavior, ...declaration } = member;
+        const { requestKind, executionMode, impl, behavior, answers, ...declaration } = member;
 
         return declaration;
     }

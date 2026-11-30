@@ -1729,3 +1729,25 @@ Each entry is one of three kinds:
   - Forma now watches whether a field is autofilled from C#, to render its filled state. It relies on its own stylesheet's animation on `:autofill`, the one signal a browser gives for a fill it makes as the page loads.
   - The observation reads only what the page's own style already does, so DOMQL still writes no stylesheet, as D17 requires. In Node, a watch of a field whose `:autofill` match changed with each animation reported `[false, true, false]`.
 - **Declined:** an observation of DOMQL's own that writes the animation rule into the page, which D17 declined.
+
+<a id="d113"></a>
+
+## D113 — An event source can be answered
+
+*November 30, 2026*
+
+- **Kind:** Contract, extending [D50](#d50); a feature Forma's scripts need.
+- **Decision:**
+  - An event source may declare `answers`, the type of an answer, written as a declared binding's type is. DOMQL keeps it beside the source's request kind and gives Nexo the declaration without it.
+  - Each subscription's handler answers an occurrence with what it returns, or with what the promise it returns fulfils with.
+  - `deliver`'s promise fulfils, once every subscription has applied the occurrence, with the first subscription's answer, captured as the declared type through DOMQL's registry, as a binding of that type is. The other subscriptions' answers are not taken, so a subscription that only observes, answering nothing, fails no delivery.
+  - An answer the type refuses rejects with `DOMQL5025`, located at the subscription, and goes to the window's error reporting. `answers` on anything but an event source, or other than a string, is refused with `DOMQL4016` as the module is created.
+  - A notation that names no type is refused as the first answer is captured, with `DOMQL5025`: Nexo reads a binding's type only where a value is bound, so creating the module checks no more than that it is a string.
+- **Why:**
+  - Forma's culture coordinator now asks .NET for a page's address in a culture before it navigates, and waits for the value. As an occurrence and a command answering it, that was a second crossing and a correlation of its own. As one answered delivery, it is the one round trip it is today.
+  - The acknowledgment already settled as the handler's promise did; carrying its value adds no new path, only the value.
+  - The first subscription's answer is deterministic, since subscriptions are called in the order they subscribed.
+- **Declined:**
+  - A command the subscriber sends back. It needs an identity for each question, and a second crossing.
+  - Every subscription's answer, as a list. No caller asks several subscribers one question, and a list would make every answer's type a list.
+  - An untyped answer. A behavior would check what .NET sends itself, where DOMQL captures every other value that crosses into a module by its declared type.

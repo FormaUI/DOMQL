@@ -1282,6 +1282,8 @@ A behavior reports what happens, a drop, a move or a choice, as an occurrence: i
 
 `deliver` answers a promise that settles once each subscription has applied the occurrence, a handler's returned promise included, and rejects where none listens or one failed; a behavior that doesn't need to know may leave it.
 
+A behavior that asks its caller what to do, as which address to go to, declares the answer's type on the source, `answers: 'String?'`. The first subscription's handler answers by returning the value, or a promise of it, and `deliver`'s promise fulfils with that answer, captured as the declared type, so the question and its answer are one delivery: `const destination = await deliver('destinations', request)` holds the subscription's answer.
+
 ```js
 domql.registerModule(domql.createModule('Pickers', {
     types: [{

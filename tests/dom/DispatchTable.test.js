@@ -33,11 +33,21 @@ describe('DispatchTable', () => {
         });
         const [beats, mark, size] = module.members;
 
-        expect(DispatchTable.get(beats)).toEqual({ requestKind: 'subscription', executionMode: null, implementation: start, type: null, module: 'Desk', behavior: null });
-        expect(DispatchTable.get(mark)).toEqual({ requestKind: 'execution', executionMode: 'once', implementation: execute, type: null, module: 'Desk', behavior: null });
+        expect(DispatchTable.get(beats)).toEqual({ requestKind: 'subscription', executionMode: null, implementation: start, type: null, module: 'Desk', behavior: null, answers: null });
+        expect(DispatchTable.get(mark)).toEqual({ requestKind: 'execution', executionMode: 'once', implementation: execute, type: null, module: 'Desk', behavior: null, answers: null });
         expect(DispatchTable.get(size)).toBeUndefined();
         expect([beats, mark].map(declaration => ['requestKind', 'executionMode', 'impl'].some(key => key in declaration))).toEqual([false, false]);
         expect(typeof size.impl).toBe('function');
+    });
+
+    it('keeps the type an event source answers each event with, and gives Nexo the declaration without it', () => {
+        const module = DispatchTable.createModule('Desk', {
+            members: [hostCall({ name: 'asks', requestKind: 'subscription', result: 'Number', answers: 'String?', impl: () => ({ stop: () => {} }) })],
+        });
+        const [asks] = module.members;
+
+        expect(DispatchTable.get(asks).answers).toBe('String?');
+        expect(Object.keys(asks)).not.toContain('answers');
     });
 
     it('keeps a host call standing within a type, and one declaration standing in several types for each declaration the module makes of it', () => {
@@ -52,17 +62,17 @@ describe('DispatchTable', () => {
         });
         const [lamp, fan, extension] = module.types;
 
-        expect(DispatchTable.get(lamp.members[0])).toEqual({ requestKind: 'subscription', executionMode: null, implementation: start, type: 'Lamp', module: 'Desk', behavior: null });
-        expect(DispatchTable.get(fan.members[1])).toEqual({ requestKind: 'subscription', executionMode: null, implementation: start, type: 'Fan', module: 'Desk', behavior: null });
+        expect(DispatchTable.get(lamp.members[0])).toEqual({ requestKind: 'subscription', executionMode: null, implementation: start, type: 'Lamp', module: 'Desk', behavior: null, answers: null });
+        expect(DispatchTable.get(fan.members[1])).toEqual({ requestKind: 'subscription', executionMode: null, implementation: start, type: 'Fan', module: 'Desk', behavior: null, answers: null });
         expect(DispatchTable.get(fan.members[0])).toBeUndefined();
-        expect(DispatchTable.get(extension.members[0])).toEqual({ requestKind: 'execution', executionMode: 'continuous', implementation: undefined, type: 'DeskElements', module: 'Desk', behavior: null });
+        expect(DispatchTable.get(extension.members[0])).toEqual({ requestKind: 'execution', executionMode: 'continuous', implementation: undefined, type: 'DeskElements', module: 'Desk', behavior: null, answers: null });
         expect('impl' in lamp.members[0]).toBe(false);
     });
 
     it('keeps a host call declared without an implementation, resolved against and never carried out', () => {
         const [mark] = DispatchTable.createModule('Desk', { members: [hostCall({ requestKind: 'execution', executionMode: 'continuous' })] }).members;
 
-        expect(DispatchTable.get(mark)).toEqual({ requestKind: 'execution', executionMode: 'continuous', implementation: undefined, type: null, module: 'Desk', behavior: null });
+        expect(DispatchTable.get(mark)).toEqual({ requestKind: 'execution', executionMode: 'continuous', implementation: undefined, type: null, module: 'Desk', behavior: null, answers: null });
     });
 
     it('refuses a host call whose request kind is missing or unknown', () => {

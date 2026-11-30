@@ -5,7 +5,7 @@
 
 import { NexoError } from '@formaui-net/nexo';
 
-/** A promise of an event's acknowledgment, with what settles it. @typedef {{ promise: Promise<void>, resolve: () => void, reject: (error: unknown) => void }} Acknowledgment */
+/** A promise of an event's acknowledgment, with what settles it, fulfilled with the subscription's answer where its source declares one. @typedef {{ promise: Promise<unknown>, resolve: (answer?: unknown) => void, reject: (error: unknown) => void }} Acknowledgment */
 
 export class EventListener {
     #evaluator;
@@ -20,6 +20,10 @@ export class EventListener {
     #observations;
     #handler;
     #reportError;
+
+    /** What finds, for the prepared call, what captures the answer the handler gives each event; and what captures it for the source listened to, null where it answers nothing. */
+    #answerOf;
+    #answer = null;
 
     /** What carries out the subscription's reactions to an event's projected value, answering a promise of each one's result, or null for a subscription that has none. @type {((value: unknown) => readonly Promise<unknown>[]) | null} */
     #react;
@@ -70,6 +74,8 @@ export class EventListener {
      * @param {(pointer: string) => object} dependencies.getLocation Where a pointer into the subscription's definition stands, which a failure to start is located at.
      * @param {import('./Observations.mjs').Observations} dependencies.observations The observations of the window, which the projections hold sessions on.
      * @param {(error: unknown) => void} dependencies.reportError The environment's error reporting, which a failure of the handler reaches.
+     * @param {(call: object) => ((answer: unknown) => unknown) | null} [dependencies.answerOf] What captures the answer the handler gives each event, as the type the prepared call's event source declares it answers with, or null
+     * where it declares none; an acknowledgment then fulfils with the answer captured, where it fulfils with nothing.
      * @param {(sender: EventListener, args: object) => unknown} dependencies.handler Receives the event listener and, for each event, `status: 'ready'` with its projected result as `value`, and the promises of its reactions'
      * results as `reactions` where it has reactions, or `status: 'failed'` with the `error` that capturing or projecting it raised. What it returns is not awaited.
      * @param {((value: unknown) => readonly Promise<unknown>[]) | null} [dependencies.react] Carries out the subscription's reactions to an event's projected value, within its delivery; null where it has none.
@@ -77,8 +83,9 @@ export class EventListener {
      * @param {{ set: (callback: () => void, delay: number) => unknown, clear: (timer: unknown) => void }} [dependencies.timers] The window's timers, which a throttle waits on.
      * @param {AbortSignal} [dependencies.signal] Disposes the event listener when it aborts.
      */
-    constructor({ evaluator, sourceOf, getLocation, observations, reportError, handler, react = null, throttle = null, timers, signal }) {
+    constructor({ evaluator, sourceOf, getLocation, observations, reportError, handler, answerOf = () => null, react = null, throttle = null, timers, signal }) {
         this.#evaluator = evaluator;
+        this.#answerOf = answerOf;
         this.#react = react;
         this.#throttle = throttle;
         this.#timers = timers;
@@ -173,11 +180,13 @@ export class EventListener {
 
         this.#sourceCall = call;
         this.#preparedCall = call;
+        this.#answer = this.#answerOf(call);
 
         const start = this.#sourceOf(call);
 
-        // Each event is projected during its delivery, captured as its type declares before anything else reads it, and answers its acknowledgment, which a source may leave.
-        const deliver = event => this.#receive(event);
+        // Each event is projected during its delivery, captured as its type declares before anything else reads it, and answers its acknowledgment, which a source may leave. A source whose subscriptions answer says
+        // whether this one's answer is taken, as it is the first to subscribe; one of a module's own has this subscription alone, whose answer is.
+        const deliver = (event, isAnswerTaken = true) => this.#receive(event, isAnswerTaken);
 
         let sourceHandle;
 
@@ -200,20 +209,22 @@ export class EventListener {
      * and keeps those retained before it, and the event listener goes on listening. A projection refused because a module registered since made the resolution stale is made again through the subscription prepared again.
      * Nothing it does throws into the source that delivers the event.
      */
-    #receive(event) {
+    #receive(event, isAnswerTaken) {
         if (this.#status === 'disposed') {
             return EventListener.#rejected(this.#ended());
         }
 
         try {
-            return this.#project(event);
+            return this.#project(event, isAnswerTaken ? this.#answer : null);
         } catch (error) {
             return EventListener.#rejected(error);
         }
     }
 
-    /** Projects the event and has its handler called, now or once the caller holds the event listener, answering the promise that settles once the handler has applied it. */
-    #project(event) {
+    /**
+     * Projects the event and has its handler called, now or once the caller holds the event listener, answering the promise that settles once the handler has applied it, with its answer captured where it is taken.
+     */
+    #project(event, answer) {
         let projection = this.#evaluator.project(this.#preparedCall, event, { observations: this.#observations, consumer: this });
 
         if (projection.error?.code === 'NEXO2040') {
@@ -251,10 +262,10 @@ export class EventListener {
         if (this.#react !== null) {
             const reactions = this.#react(projection.value);
 
-            return this.#runOrHold(() => this.#call({ status: 'ready', value: projection.value, reactions }));
+            return this.#runOrHold(() => this.#call({ status: 'ready', value: projection.value, reactions }, answer));
         }
 
-        return this.#hand(true, () => this.#call({ status: 'ready', value: projection.value }));
+        return this.#hand(true, () => this.#call({ status: 'ready', value: projection.value }, answer));
     }
 
     /**
@@ -323,9 +334,9 @@ export class EventListener {
         const acknowledgment = {};
 
         acknowledgment.promise = new Promise((resolve, reject) => {
-            acknowledgment.resolve = () => {
+            acknowledgment.resolve = answer => {
                 this.#acknowledgments.delete(acknowledgment);
-                resolve();
+                resolve(answer);
             };
             acknowledgment.reject = error => {
                 this.#acknowledgments.delete(acknowledgment);
@@ -353,6 +364,22 @@ export class EventListener {
     /** The failure of an event the handler received and did not apply: the failure of its projection, or of the handler itself. */
     #failed(cause) {
         return NexoError.evaluation('DOMQL5020', `The subscription failed to apply the occurrence: ${cause?.message ?? String(cause)}`, this.#getLocation(this.#preparedCall.pointer), { cause });
+    }
+
+    /**
+     * The answer the handler gave an event, captured by the capture given, as the type its source declares it answers with, as a binding of that type is captured. One that type refuses is the handler's failure,
+     * `DOMQL5025` located at the subscription, its cause the refusal, which goes to the environment's error reporting as a failure of the handler does.
+     */
+    #captureAnswer(capture, answer) {
+        try {
+            return capture(answer);
+        } catch (cause) {
+            const error = NexoError.evaluation('DOMQL5025', `The subscription answered the occurrence with a value its event source's declared answer refuses: ${cause?.message ?? String(cause)}`, this.#getLocation(this.#preparedCall.pointer), { cause });
+
+            this.#reportError(error);
+
+            throw error;
+        }
     }
 
     /** A promise rejected with the failure, handled, so a source that leaves it is never reported for it. */
@@ -395,9 +422,10 @@ export class EventListener {
 
     /**
      * Calls the handler with the event listener and the event's arguments, unless it is disposed, and answers the promise that settles once the handler has applied the event: as it returns, or as the promise it returns
-     * fulfils. A failure of the handler, thrown or rejected, goes to the environment's error reporting, and never back to the handler; it rejects the promise, as a failed event the handler received does.
+     * fulfils, with its answer captured where it is taken, the capture given. A failure of the handler, thrown or rejected, goes to the environment's error reporting, and never back to the handler; it rejects the
+     * promise, as a failed event the handler received does.
      */
-    #call(args) {
+    #call(args, answer = null) {
         if (this.#status === 'disposed') {
             return EventListener.#rejected(this.#ended());
         }
@@ -413,14 +441,43 @@ export class EventListener {
         }
 
         if (typeof result?.then !== 'function') {
-            return args.status === 'ready' ? EventListener.#applied : EventListener.#rejected(this.#failed(args.error));
+            if (args.status !== 'ready') {
+                return EventListener.#rejected(this.#failed(args.error));
+            }
+
+            if (answer === null) {
+                return EventListener.#applied;
+            }
+
+            try {
+                return Promise.resolve(this.#captureAnswer(answer, result));
+            } catch (error) {
+                return EventListener.#rejected(error);
+            }
         }
 
-        // A handler applies the event once the promise it returned fulfils, unless the event listener ends first.
+        // A handler applies the event once the promise it returned fulfils, unless the event listener ends first, which settled the acknowledgment already, and answers it with what the promise fulfils with.
         const acknowledgment = this.#acknowledge();
+        const applied = value => {
+            if (this.#status === 'disposed') {
+                return;
+            }
+
+            if (args.status !== 'ready') {
+                acknowledgment.reject(this.#failed(args.error));
+            } else if (answer === null) {
+                acknowledgment.resolve();
+            } else {
+                try {
+                    acknowledgment.resolve(this.#captureAnswer(answer, value));
+                } catch (error) {
+                    acknowledgment.reject(error);
+                }
+            }
+        };
 
         try {
-            result.then(() => (args.status === 'ready' ? acknowledgment.resolve() : acknowledgment.reject(this.#failed(args.error))), error => {
+            result.then(applied, error => {
                 this.#reportError(error);
                 acknowledgment.reject(this.#failed(error));
             });

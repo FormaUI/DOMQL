@@ -32,11 +32,21 @@ domql.query('box.size', { box }).watch();                              // DOMQL3
 domql.query('box.size', { box }).watch({ acceptPartialObservation: true }); // the box as drawn, a transform missed until another change is observed
 ```
 
+```js
+{ name: 'destinations', kind: 'function', invokedBy: 'host', requestKind: 'subscription', behavior: 'navigation', result: 'Request', answers: 'String?' } // an event source answered; NEXO4030 before
+
+const destination = await deliver('destinations', request); // the first subscription's answer, as String?; undefined before, whatever its handler returned
+```
+
 **Vocabulary**
 
 - [`layoutSize`](spec/vocabulary.md#property-element-layoutsize) is the size layout gives an element's border box, along the axes of its writing mode, `inline` and `block`, a transform aside, as the browser's resize observation measures it. It reads a maintained observation of its own, [`layoutSize`](spec/vocabulary.md#observations-types), so it is observable, null where the element is laid out as no one box, and pending until the browser first reports it, as [D111](docs/decisions.md#d111) records.
 - [`size`](spec/vocabulary.md#property-element-size) is the box as it is drawn, as it was read, and partly observable: a transform or an animation, its own or an ancestor's, and the size of an inline box are missed, where it was called observable and missed them.
 - [`autofilled`](spec/vocabulary.md#state-element-autofilled) observes `animationstart` and `animationcancel` on its field too, so a page whose style starts an animation on a field as the browser fills or empties it is followed, as [D112](docs/decisions.md#d112) records.
+
+**Modules**
+
+- [An event source is answered](spec/behaviors.md#behaviors-answers) where it declares `answers`, the type of the answer: each subscription's handler answers an occurrence with what it returns, or what its promise fulfils with, and `deliver`'s promise fulfils with the first subscription's answer, captured as that type, where it fulfilled with undefined. An answer the type refuses rejects with `DOMQL5025`, and `answers` declared by anything but an event source is refused with `DOMQL4016`, as [D113](docs/decisions.md#d113) records.
 
 **Breaking:**
 
