@@ -1120,7 +1120,7 @@ Whether the Tab key reaches it, and in what order, is sequential focus navigatio
 
 **True when.** It matches `:autofill`, or `:-webkit-autofill` in a browser that knows no other: the browser filled its value, from a saved address or password, and the user has not edited it since
 
-**Changes.** Partly observable: the user's input and changes in its tree are observed, which the browser fires as it fills a field the user chose a suggestion for; the browser filling a field on its own, as a password manager does as the page loads, fires no event and is not. No observation follows the filling itself, since one would write a stylesheet into the page, which watching never does
+**Changes.** Partly observable: the user's input and changes in its tree are observed, which the browser fires as it fills a field the user chose a suggestion for; and so is an animation the page's style starts on it as it is filled or emptied, as a rule for `:autofill` naming one does, `animationstart` and `animationcancel`; the browser filling a field on its own, as a password manager does as the page loads, fires no event and is not, unless the page's style starts such an animation. No observation of DOMQL's own follows the filling itself, since one would write a stylesheet into the page, which watching never does
 
 <a id="state-document-visible"></a>
 

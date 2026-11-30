@@ -76,6 +76,8 @@ const RENDERING_MISSES = 'a stylesheet\'s rules hiding or showing it where its b
 const MEASURED = { tolerance: LAYOUT_TOLERANCE };
 // What changes the size of a box as it is drawn without resizing its layout, which no resize observer reports.
 const DRAWN_SIZE_MISSES = 'a transform or an animation, its own or an ancestor\'s, which changes the box as it is drawn without resizing it, and the size of an inline box, which flows as fragments no resize observer measures';
+// An animation the page's style starts on a field as the browser fills it or empties it, as a rule for `:autofill` naming one does.
+const AUTOFILL_ANIMATION = { type: 'event', of: 'receiver', types: ['animationstart', 'animationcancel'] };
 // An element's place among its siblings, which the structure of its tree decides, as its parent does.
 const SIBLINGS = { changes: 'partly-observable', misses: 'a detached tree inserted into another detached tree or into a shadow root', observations: [{ type: 'mutation', of: 'root', childList: true, subtree: true }] };
 
@@ -191,7 +193,7 @@ export class BrowserVocabularyDeclarations {
                             observations: [USER_INPUT, { type: 'mutation', of: 'root', attributes: ['checked', 'name', 'type', 'value'], childList: true, subtree: true }],
                         }),
                     }),
-                    state('autofilled', 'autofilled', { updates: updatesOf({ changes: 'partly-observable', misses: 'the browser filling a field on its own, as a password manager does as the page loads, which fires no event', observations: [USER_INPUT] }) }),
+                    state('autofilled', 'autofilled', { updates: updatesOf({ changes: 'partly-observable', misses: 'the browser filling a field on its own, as a password manager does as the page loads, which fires no event, where the page\'s style starts no animation on the field as it is filled or emptied', observations: [USER_INPUT, AUTOFILL_ANIMATION] }) }),
 
                     implementing('rect', property('rect', 'Rectangle?', { updates: updatesOf({ ...GEOMETRY, ...MEASURED, observations: [RESIZE, SCROLLING, WINDOW_RESIZE] }) })),
                     implementing('clientRect', property('clientRect', 'Rectangle?', { updates: updatesOf({ ...GEOMETRY, ...MEASURED, observations: [CLIENT_RESIZE, SCROLLING, WINDOW_RESIZE] }) })),

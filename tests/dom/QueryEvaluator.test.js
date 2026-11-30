@@ -623,6 +623,30 @@ describe('QueryEvaluator', () => {
 
             expect(read('e.autofilled', { e: document.getElementById('field') })).toBe(false);
         });
+
+        it('follows a field being filled and emptied where the style of the page starts an animation on it as it is, as a rule for :autofill does', async () => {
+            document.body.innerHTML = '<input id="field">';
+            const field = document.getElementById('field');
+            let isFilled = false;
+            const matches = field.matches.bind(field);
+
+            field.matches = selector => (selector === ':autofill' || selector === ':-webkit-autofill' ? isFilled : matches(selector));
+
+            const watch = domql.query('e.autofilled', { e: field }).watch({ schedule: 'immediate', acceptPartialObservation: true });
+            const values = [];
+
+            watch.subscribe('change', (sender, args) => values.push(args.value));
+            await watch.readyAsync();
+            isFilled = true;
+            field.dispatchEvent(new window.Event('animationstart'));
+            await new Promise(resolve => setTimeout(resolve));
+            isFilled = false;
+            field.dispatchEvent(new window.Event('animationcancel'));
+            await new Promise(resolve => setTimeout(resolve));
+            watch.dispose();
+
+            expect(values).toEqual([false, true, false]);
+        });
     });
 
     describe('size limits and files', () => {

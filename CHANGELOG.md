@@ -13,6 +13,7 @@ Each release of DOMQL's packages, newest first. The npm package `@formaui-net/do
 
 - An element's `layoutSize` answers the size layout gives its border box, along its writing mode's axes, `{ inline, block }`, a transform aside, from the browser's resize observer, and a watch follows every change of it.
 - A watch of an element's `size` is refused unless it accepts partial observation, since a transform changes the box as it is drawn with no observer reporting it. Watch `layoutSize`, or accept partial observation.
+- A watch of `autofilled` follows an animation the page's style starts on a field as the browser fills or empties it.
 
 <a id="v1-0-0-preview-3"></a>
 

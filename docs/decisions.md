@@ -1716,3 +1716,16 @@ Each entry is one of three kinds:
 - **Declined:**
   - Making `size` the box as laid out. A synchronous read can't give the untransformed, fractional border box for every box, and `size` would then disagree with `rect`.
   - A maintained `size`. `evaluate` would answer null for it until the browser's first report, breaking every synchronous read of it.
+
+<a id="d112"></a>
+
+## D112 — `autofilled` follows an animation the page starts on a filled field
+
+*November 30, 2026*
+
+- **Kind:** Contract, extending [D17](#d17); a feature Forma's scripts need.
+- **Decision:** `autofilled` also observes `animationstart` and `animationcancel` on its field. A page whose style starts an animation on a field as the browser fills or empties it, as a rule for `:autofill` naming one does, is then followed. It stays partly observable: a fill with no event and no such animation is still missed.
+- **Why:**
+  - Forma now watches whether a field is autofilled from C#, to render its filled state. It relies on its own stylesheet's animation on `:autofill`, the one signal a browser gives for a fill it makes as the page loads.
+  - The observation reads only what the page's own style already does, so DOMQL still writes no stylesheet, as D17 requires. In Node, a watch of a field whose `:autofill` match changed with each animation reported `[false, true, false]`.
+- **Declined:** an observation of DOMQL's own that writes the animation rule into the page, which D17 declined.
