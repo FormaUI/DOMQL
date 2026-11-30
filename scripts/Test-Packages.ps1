@@ -103,7 +103,7 @@ foreach ($name in $expected.Keys) {
     Write-Host "  $name holds the $($listed.Count) files its list names"
 }
 
-# Outside the repository, not in .sandbox/: within it, Node and TypeScript would also search the repository's own node_modules, which no consumer has.
+# The consumers' work folder, outside the repository and its .sandbox/, where Node and TypeScript find none of the repository's own node_modules, as no consumer does.
 $work = Join-Path ([System.IO.Path]::GetTempPath()) "domql-packages-$([guid]::NewGuid().ToString('N'))"
 $previousPackages = $env:NUGET_PACKAGES
 
