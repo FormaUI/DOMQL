@@ -74,7 +74,7 @@ Every member declares how its result changes, by the categories [Nexo defines](h
 | Category | As in DOMQL | In a watch |
 | --- | --- | --- |
 | Constant | Whether the browser offers a capability, as `Domql.window.canShare` reads | Allowed; it never invalidates. |
-| Observable | A size, which a resize observation covers | Allowed. |
+| Observable | The size layout gives a box, `layoutSize`, which a resize observation covers | Allowed. |
 | Partly observable | A computed style, which a rule outside the element can change unobserved | Allowed when the caller accepts partial observation for that watch; a change the observations miss reaches the watch at its next evaluation, which `refreshAsync` or another observed change causes. |
 | Unobserved | A member that names no observations | A validation error. |
 

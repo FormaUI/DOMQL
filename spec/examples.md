@@ -85,7 +85,7 @@ With no item selected, `current` is null. With an empty panel, `items` is an emp
 
 `intersects` reads maintained values, so the result comes from an asynchronous evaluation or a watch, which wait for its first samples; a synchronous evaluation of the query fails, since it cannot wait.
 
-Watching the query requires accepting partial observation, since `all`, `style`, `grid`, `rect` and `first` are partly observable, which the refusal names as `node.all`, `element.style`, `element.grid`, `element.rect` and `node.first`, each with the changes it misses; the watch then follows the items the panel holds, each item's height, attributes and intersection, the panel's size and focus, the sentinel's intersection, the media query and the document's visibility.
+Watching the query requires accepting partial observation, since `all`, `size`, `style`, `grid`, `rect` and `first` are partly observable, which the refusal names as `Node.all`, `Element.size`, `Element.style`, `Element.grid`, `Element.rect` and `Node.first`, each with the changes it misses; the watch then follows the items the panel holds, each item's height, attributes and intersection, the panel's size and focus, the sentinel's intersection, the media query and the document's visibility.
 
 <a id="examples"></a>
 
