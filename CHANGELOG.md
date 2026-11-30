@@ -9,12 +9,13 @@ Each release of DOMQL's packages, newest first. The npm package `@formaui-net/do
 
 ## `1.0.0-preview.4`
 
-*Unreleased · specification `1.0.0-preview.2` · Nexo language `1.0.0-preview.1` · definition format 38*
+*Unreleased · specification `1.0.0-preview.2` · Nexo language `1.0.0-preview.3` · definition format 38*
 
 - An element's `layoutSize` answers the size layout gives its border box, along its writing mode's axes, `{ inline, block }`, a transform aside, from the browser's resize observer, and a watch follows every change of it.
 - A watch of an element's `size` is refused unless it accepts partial observation, since a transform changes the box as it is drawn with no observer reporting it. Watch `layoutSize`, or accept partial observation.
 - A watch of `autofilled` follows an animation the page's style starts on a field as the browser fills or empties it.
 - An event source declaring `answers` is answered: `deliver` fulfils with its first subscription's answer, the handler's return or its promise's value, captured as the declared type, where it fulfilled with undefined.
+- Runs on Nexo's language `1.0.0-preview.3`, from Nexo's release `1.0.0-preview.4`, as the [version history](VERSION-HISTORY.md#v1-0-0-preview-2) sets out: a refusal of `root` written where no object expression encloses it, or read other than through its fields, says that a binding named root is read as `~root`. `domql.info.versions.language` reports `1.0.0-preview.3`.
 
 <a id="v1-0-0-preview-3"></a>
 

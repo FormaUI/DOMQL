@@ -1287,7 +1287,7 @@ describe('domql evaluates', () => {
             try {
                 const query = domql.query(text, { panel });
 
-                expect(parse).toHaveBeenCalledWith(text, [{ module: 'Domql' }]);
+                expect(parse).toHaveBeenCalledWith(text, [{ module: 'Domql' }], null);
                 expect(parse.mock.results[0].value).toBe(query.definition);
             } finally {
                 parse.mockRestore();
@@ -4533,8 +4533,8 @@ describe('domql object root', () => {
         expect(refusalOf('{ a = 1, b = if f then root else null end }', { f: true }).message).toContain(heldBy('b'));
     });
 
-    it('refuses root where no object expression encloses it, its receiver included, with a structure error', () => {
-        const message = "'root' refers to the outermost object being built, and no object expression encloses it here";
+    it('refuses root where no object expression encloses it, its receiver included, with a structure error saying that a binding named root is read as ~root', () => {
+        const message = "'root' refers to the outermost object being built, and no object expression encloses it here; a script parameter named root is read as ~root";
 
         expect(getError(() => domql.query('root.a'))).toMatchObject({ kind: 'structure', code: 'NEXO2018', message: expect.stringContaining(message) });
         expect(getError(() => domql.query('root { a = 1 }'))).toMatchObject({ kind: 'structure', code: 'NEXO2018', message: expect.stringContaining(message) });

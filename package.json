@@ -29,7 +29,7 @@
         "bundle": "node scripts/bundle.mjs"
     },
     "dependencies": {
-        "@formaui-net/nexo": "^1.0.0-preview.1"
+        "@formaui-net/nexo": "^1.0.0-preview.4"
     },
     "devDependencies": {
         "esbuild": "^0.25.0"
