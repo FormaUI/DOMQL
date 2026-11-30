@@ -50,7 +50,7 @@ DOMQL moves to Nexo's language `1.0.0-preview.3`, by way of `1.0.0-preview.2`, w
 
 **Vocabulary**
 
-- [`layoutSize`](spec/vocabulary.md#property-element-layoutsize) is the size layout gives an element's border box, along the axes of its writing mode, `inline` and `block`, a transform aside, as the browser's resize observation measures it. It reads a maintained observation of its own, [`layoutSize`](spec/vocabulary.md#observations-types), so it is observable, null where the element is laid out as no one box, and pending until the browser first reports it, as [D111](docs/decisions.md#d111) records.
+- [`layoutSize`](spec/vocabulary.md#property-element-layoutsize) is the size layout gives an element's border box, along the axes of its writing mode, `inline` and `block`, a transform aside, as the browser's resize observation measures it. It reads a maintained observation of its own, [`layoutSize`](spec/vocabulary.md#observations-types), so it is observable, null where the element is laid out as no one box or as a box of no size, 0 by 0, and pending until the browser first reports it, as [D111](docs/decisions.md#d111) and [D117](docs/decisions.md#d117) record.
 - [`size`](spec/vocabulary.md#property-element-size) is the box as it is drawn, as it was read, and partly observable: a transform or an animation, its own or an ancestor's, and the size of an inline box are missed, where it was called observable and missed them.
 - [`autofilled`](spec/vocabulary.md#state-element-autofilled) observes `animationstart` and `animationcancel` on its field too, so a page whose style starts an animation on a field as the browser fills or empties it is followed, as [D112](docs/decisions.md#d112) records.
 

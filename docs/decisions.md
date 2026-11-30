@@ -1707,7 +1707,7 @@ Each entry is one of three kinds:
 - **Kind:** Contract, correcting a fault; a feature Forma's scripts need, as [what 1.0 requires](features-status.md#what-1-0-requires) allows.
 - **Decision:**
   - `size` stays the border box as it is drawn, transforms applied, as `rect` measures it, and is partly observable. It misses a transform or an animation, its own or an ancestor's, and the size of an inline box.
-  - `layoutSize`, a new member, is the border box as layout gives it, along the writing mode's axes: `LogicalSize { inline, block }`. It reads a maintained observation of its own, `layoutSize`, which samples the browser's resize observation, so it is observable. It is null where the element is laid out as no one box, and pending until the browser's first report. Chromium, Firefox and WebKit each make one for a box of any size, a hidden or a detached element included, as they lay the page out, so an element of a hidden document waits until the document is shown, as one `intersects` reads does.
+  - `layoutSize`, a new member, is the border box as layout gives it, along the writing mode's axes: `LogicalSize { inline, block }`. It reads a maintained observation of its own, `layoutSize`, which samples the browser's resize observation, so it is observable. It is null where the element is laid out as no one box, or, as [D117](#d117) records, as a box of no size, and pending until the browser's first report. Chromium, Firefox and WebKit each make one for a box of any size, a hidden or a detached element included, as they lay the page out, so an element of a hidden document waits until the document is shown, as one `intersects` reads does.
 - **Why:**
   - `size` read `getClientRects()`, the box as drawn, but its one observation was the resize observer, which reports the box as laid out. A transform changed `size` with nothing observing it, while the specification called it observable. In Chromium, a watch of `size` stayed at 200×50 after `scale(0.5)`, where a refresh read 100×25.
   - Forma's stepper reads a box's size from C# to decide whether its steps' names fit. It needs the size layout gives the box, along its writing mode, which no member answered.
@@ -1804,3 +1804,19 @@ Each entry is one of three kinds:
   - DOMQL keeping the manifests it is given, so a query names none. A page holding several libraries' manifests would leave DOMQL to choose among them.
   - Naming the option `moduleManifest`, as DOMQL's own module's is named. DOMQL gives the option to Nexo as it is, under Nexo's name.
   - Compiling prepared queries to JavaScript. That waits for a measured need, as the start-up's direction set.
+
+<a id="d117"></a>
+
+## D117 — A box of no size has no `layoutSize`
+
+*November 30, 2026*
+
+- **Kind:** Contract, correcting a fault in [D111](#d111) before its release.
+- **Decision:** `layoutSize` is null for a box of no size, 0 by 0, as it is where the element is laid out as no one box.
+- **Why:**
+  - A resize observer reports a change of size alone, and measures a box of no size as it measures no box. A box of no size that is hidden, detached, made inline, or shown again resizes nothing it reports.
+  - In Chromium, a watch of an empty, absolutely positioned element stayed at `{ inline: 0, block: 0 }` after `display: none` and after it was detached, where a new evaluation read null.
+  - Read alike, the two are no change, so `layoutSize` stays observable, as D111 needs it to be.
+- **Declined:**
+  - Partly observable `layoutSize`. Every watch of it would have to accept partial observation, which is what D111 made it to spare.
+  - Observing styles and attachment beside the resize observer. A stylesheet's rule hides a box with no observer reporting it, and observing every mutation of the tree would cost every watch of a size.

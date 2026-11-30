@@ -66,6 +66,30 @@ describe('layoutSize in a browser', () => {
             await afterLayout();
         });
 
+        it('is null for a box of no size, which a resize observer tells from no box by no report, so a watch follows a box as it stops and starts being laid out', async () => {
+            const sentinel = add('position: absolute');
+            const snapshots = [];
+            const watch = domql.query('sentinel.layoutSize', { sentinel }).watch({ schedule: 'immediate' });
+
+            watch.subscribe('change', (sender, args) => snapshots.push(args.value));
+            await watch.readyAsync();
+            await afterLayout();
+            sentinel.style.display = 'none';
+            await afterLayout();
+            sentinel.style.display = '';
+            await afterLayout();
+            sentinel.style.width = '30px';
+            sentinel.style.height = '10px';
+            await afterLayout();
+            sentinel.remove();
+            await afterLayout();
+            watch.dispose();
+
+            expect(snapshots).toEqual([null, { inline: 30, block: 10 }, null]);
+            expect(await domql.query('sentinel.layoutSize', { sentinel }).evaluateAsync()).toBeNull();
+            await afterLayout();
+        });
+
         it('is watched from the size laid out first, under a transform too, and follows each resize, with no partial observation to accept', async () => {
             const box = add('width: 200px; height: 50px; transform: scale(0.5)');
             const snapshots = [];

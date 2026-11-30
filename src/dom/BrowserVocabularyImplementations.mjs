@@ -79,8 +79,8 @@ export class BrowserVocabularyImplementations {
             devicePixelRatio: ({ receiver: window }) => window.devicePixelRatio,
             // The property reads the rectangle against the layout viewport, and rectRelativeTo against the element it is given.
             rect: ({ receiver: element, args: { relativeTo = null } }) => BrowserVocabularyImplementations.#rect(element, relativeTo),
-            // The size layout gives its border box, as the browser's resize observation last measured it, where it is laid out as one box.
-            layoutSize: ({ receiver: element, env: { window }, samples: [size] }) => (size === null || !BrowserVocabularyImplementations.#isLaidOutAsOneBox(element, window) ? null : size),
+            // The size layout gives its border box, as the browser's resize observation last measured it, where it is laid out as one box of some size; a box of no size, 0 by 0, is read as none.
+            layoutSize: ({ receiver: element, env: { window }, samples: [size] }) => (size === null || (size.inline === 0 && size.block === 0) || !BrowserVocabularyImplementations.#isLaidOutAsOneBox(element, window) ? null : size),
             size: ({ receiver: element }) => {
                 const rect = BrowserVocabularyImplementations.boxOf(element);
 
