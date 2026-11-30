@@ -1852,9 +1852,10 @@ Each entry is one of three kinds:
 
 *December 1, 2026*
 
+- **Moved** to [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), a project of its own, by [D120](#d120), whose records hold it as their D1.
 - **Kind:** Contract, replacing [D46](#d46) by the owner's direction that DOMQL's transport is the one its hosts use.
 - **Decision:**
-  - [The .NET half](../spec/dotnet.md) ships in the NuGet package. `AddDomql` registers one `DomqlConnection` for each scope, through its `IJSRuntime`.
+  - The .NET half ships in the NuGet package. `AddDomql` registers one `DomqlConnection` for each scope, through its `IJSRuntime`.
   - Each turn's requests cross in one call, as the turn ends on its synchronization context.
   - A watch keeps its copy as JSON, applies each change set by DOMQL's rules before it acknowledges the batch, and calls its handler after, one call at a time, with the latest result.
   - An event's handler completes before its batch is acknowledged, and its answer answers the event source.
@@ -1872,3 +1873,19 @@ Each entry is one of three kinds:
   - `TryQuery`, checking text in .NET. A second parser would have to agree with Nexo's at every release.
   - Acknowledging a watch's change once its handler completes. A slow handler would hold every change after it.
   - A reconnection hook in the package. It would tie the package to one way of hosting .NET; `RefreshAsync` is the host's to call.
+
+<a id="d120"></a>
+
+## D120 — The .NET half is a project of its own
+
+*December 1, 2026*
+
+- **Kind:** Process, by the owner's direction.
+- **Decision:**
+  - The .NET half moves to [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), a repository of its own, with its own solution, workspace, gate, records and package, `formaui-net.DOMQL.NET`. Its types keep the namespace `Domql`.
+  - DOMQL keeps the [connection](../spec/connections.md), which any host across a boundary speaks, and the change sets' conformance corpus, which is part of its contract and which DOMQL.NET's tests read.
+  - DOMQL's NuGet package goes back to the bundle alone, with no dependency on Microsoft.JSInterop, and its gate runs no C# tests. The codes the .NET half reports, `DOMQL5028` to `DOMQL5030`, stay reserved for it.
+- **Why:**
+  - DOMQL is a JavaScript library. Its gate, its package and its records had grown a .NET project, a C# test step and a dependency a JavaScript host never uses.
+  - The .NET half versions apart from DOMQL: a change to its API is no change to DOMQL's contract.
+- **Declined:** Moving the connection too. DOMQL would keep no API for a host across a boundary, and DOMQL.NET would reach into DOMQL's internals.

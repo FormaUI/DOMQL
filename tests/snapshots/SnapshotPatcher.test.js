@@ -368,7 +368,7 @@ describe('SnapshotPatcher', () => {
     });
 
     describe('the conformance corpus', () => {
-        // Each case a previous result, a change set and the result they give, which the C# half's applier passes too.
+        // Each case a previous result, a change set and the result they give, which DOMQL.NET's applier passes too.
         const cases = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '_conformance', 'change-sets.json'), 'utf8'));
 
         it.each(cases.map(entry => [entry.name, entry]))('%s', (name, { previous, changes, result }) => {

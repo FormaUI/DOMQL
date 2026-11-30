@@ -41,9 +41,9 @@ Run the full build from the repository root:
 | `src/dom/` | DOM evaluation, observations, watches, events, executions and the dispatch table of host calls |
 | `src/connections/` | A connection, which carries DOMQL's operations across a boundary as messages |
 | `src/snapshots/` | Snapshot comparison and updates |
-| `tests/` | Tests arranged to match the source folders; the .NET half's in `tests/dotnet/` |
+| `tests/` | Tests arranged to match the source folders |
 | `scripts/` | Bundling scripts, and the one that writes the manifest of DOMQL's own module, `npm run manifest` |
-| `nuget/` | Package project, with the .NET half's C# sources, and library guide |
+| `nuget/` | Package project and library guide |
 | `spec/` | The specification, split by subject, with its index |
 | `docs/` | The design and the status overview |
 | `VERSION-HISTORY.md` | Each DOMQL version and what it changed |

@@ -14,7 +14,7 @@ const answers = await connection.requestAsync([
 // [{ snapshot: { width: 640 } }, { snapshot: { width: 320 } }]
 ```
 
-[The .NET half](dotnet.md) is DOMQL's own host of a connection.
+[DOMQL.NET](https://github.com/FormaUI/DOMQL.NET) is DOMQL's own host of a connection, for .NET applications.
 
 In this document:
 

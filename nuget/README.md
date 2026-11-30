@@ -1582,35 +1582,7 @@ filtered.dispose();
 
 ## Use DOMQL from .NET
 
-The package holds DOMQL's .NET half too. Register its connection, one for each browser your application reaches:
-
-```csharp
-builder.Services.AddDomql();
-```
-
-Then write a query's text, name the type its result maps onto, and carry it out for an owner. An owner is a part of your application that starts operations of its own, and disposing it ends all of them in one call:
-
-```csharp
-public sealed record PanelState(double? Width, bool HasFocus);
-
-static readonly DomqlQuery<PanelState> Panel = DomqlQuery.Create<PanelState>("panel { width = it.layoutSize?.inline, hasFocus = it.focusWithin }");
-
-DomqlOwner owner = connection.CreateOwner();
-DomqlWatch<PanelState> watch = owner.Watch(Panel, new Dictionary<string, object?> { ["panel"] = panelElement }, state => RenderAsync(state));
-
-PanelState first = await watch.ReadyAsync(); // Arrives with the watch's own request.
-bool focused = await owner.ExecuteAsync(DomqlQuery.Create<bool>("field.focus()"), new Dictionary<string, object?> { ["field"] = fieldElement });
-
-await owner.DisposeAsync();
-```
-
-- **One call for one turn.** Every operation your code starts before it yields crosses to the browser in one call, and the answer brings back each watch's first result.
-- **A watch keeps a copy.** Each change arrives as a change set, applied to the watch's copy before the browser sends the next. `changed` hears the latest result, one call at a time.
-- **Events arrive as they happen.** A subscription's handler can answer an event, with `Subscribe<T, TAnswer>`, where its event source declares `answers`.
-- **Typed results.** Pass source-generated type information, as `DomqlQuery.Create(text, AppJsonContext.Default.PanelState)`, in a trimmed or native application.
-- **After a lost connection,** call `connection.RefreshAsync()` once it resumes, and every watch delivers its result whole.
-
-[The .NET half](https://github.com/FormaUI/DOMQL/blob/main/spec/dotnet.md) specifies each operation, and [connections](https://github.com/FormaUI/DOMQL/blob/main/spec/connections.md) the messages they cross as.
+To run DOMQL from .NET code, with typed results and watches kept current in .NET, use [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), which runs over DOMQL's [connection](https://github.com/FormaUI/DOMQL/blob/main/spec/connections.md).
 
 ## Learn more
 

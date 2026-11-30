@@ -127,6 +127,6 @@ A failure while a request is carried out, located in the query where it concerns
 | `DOMQL5025` | An answer a subscription gave an occurrence that the type its event source declares it answers refuses, or whose notation names no type, the refusal the error's `cause` |
 | `DOMQL5026` | A connection whose host left as many deliveries unacknowledged as its [limit](connections.md#connections-pacing) holds, which the next batch closes |
 | `DOMQL5027` | A request or a delivery of a connection that has closed |
-| `DOMQL5028` | In [the .NET half](dotnet.md#dotnet-queries), a result the type a query maps it onto can't hold |
-| `DOMQL5029` | In the .NET half, a change set that doesn't apply to a watch's copy, which then asks for its snapshot whole |
-| `DOMQL5030` | In the .NET half, a batch of requests that could not cross, or a delivery that could not be read, the runtime's failure its inner exception |
+| `DOMQL5028` | Reserved for [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET): a result the type a query maps it onto can't hold |
+| `DOMQL5029` | Reserved for DOMQL.NET: a change set that doesn't apply to a watch's copy, which then asks for its snapshot whole |
+| `DOMQL5030` | Reserved for DOMQL.NET: a batch of requests that could not cross, or a delivery that could not be read |

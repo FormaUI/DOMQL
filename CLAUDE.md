@@ -34,13 +34,13 @@ Use these sources rather than inventing scope, status or style rules.
 | `src/dom/` | Evaluation, watches, events, executions, observations, sessions and built-in implementations |
 | `src/connections/` | A connection: DOMQL's operations carried across a boundary as messages, for a host whose code runs elsewhere |
 | `src/snapshots/` | Computing, comparing, dispatching and applying snapshot updates using identity metadata; no DOM access |
-| `tests/` | Tests mirroring the source folders; the .NET half's in `tests/dotnet/`, and the change sets' conformance corpus in `tests/_conformance/` |
+| `tests/` | Tests mirroring the source folders, and the change sets' conformance corpus in `tests/_conformance/`, which DOMQL.NET's tests read too |
 | `scripts/` | Bundling scripts, the manifest of DOMQL's own module, and the package's file lists and verification |
 | `spec/` | The specification, one document per subject, indexed by `spec/README.md` |
 | `docs/` | The design, the status overview and the decisions |
 | `VERSION-HISTORY.md` | Each DOMQL version and what it changed |
 | `CHANGELOG.md` | Each release of the packages and what it changed |
-| `nuget/` | The package project: the .NET half's C# sources, the module its connection opens in the browser, the bundle it distributes, and the library guide |
+| `nuget/` | The package project, which distributes the bundle, and the library guide |
 | `.sandbox/` | Work that stays out of the repository: experiments, spikes, notes, scratch and temporary files, and benchmark baselines; ignored by Git |
 
 Add a folder when a new responsibility needs one. Keep dependencies in this direction:
@@ -98,8 +98,7 @@ Tests mirror `src/` under `tests/`. Layout, geometry and browser-managed state b
 | `npm run test:engines` | `tests/` | The tests of what engines decide differently, in Chromium, Firefox and WebKit |
 | `npm run bench` | `tests/` | Benchmarks, outside the gate |
 | `npm run scale` | `tests/` | Chromium workloads timed outside the gate, one file at a time: a watch of 1,000 to 100,000 rows, a drag through owned writes, an edit in a large editor, a behavior's deliveries and owners, and transient measurements beside many observers |
-| `dotnet test --solution Forma.DOMQL.slnx` | `nuget/` | The .NET half's tests |
-| `./build.ps1` | Repository root | Tests, bundle, package build, the .NET half's tests and format check |
+| `./build.ps1` | Repository root | Tests, bundle, package build and format check |
 | `./build.ps1 -Browser` | Repository root | Gate including browser tests |
 | `./build.ps1 -Browser -Full` | Repository root | The full gate: the gate including browser tests, then the NuGet package packed and verified as consumers install it |
 

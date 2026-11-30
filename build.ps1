@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Runs the script tests, bundles DOMQL, builds the package project and its C# tests, runs them, and checks its formatting.
+Runs the script tests, bundles DOMQL, builds the package project, and checks its formatting.
 
 .PARAMETER Clean
 Removes every build output first, so the build starts from nothing.
@@ -60,7 +60,6 @@ if ($Clean) {
     # The package project's bin and obj, its bundle, and the packed artifacts, which dotnet clean alone leaves behind.
     Write-Host 'Cleaning'
     Get-ChildItem $nuget -Directory -Recurse -Include 'bin', 'obj', 'wwwroot' | Remove-Item -Recurse -Force
-    Get-ChildItem (Join-Path $tests 'dotnet') -Directory -Include 'bin', 'obj' | Remove-Item -Recurse -Force
     if (Test-Path $artifacts) {
         Remove-Item $artifacts -Recurse -Force
     }
@@ -158,12 +157,6 @@ try {
     dotnet build $solution -nologo
     if ($LASTEXITCODE -ne 0) {
         throw 'dotnet build failed.'
-    }
-
-    Write-Host 'Testing the C# half'
-    dotnet test --solution $solution --no-build
-    if ($LASTEXITCODE -ne 0) {
-        throw 'The C# tests failed.'
     }
 
     Write-Host 'Checking formatting'

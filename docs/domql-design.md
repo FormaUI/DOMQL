@@ -10,7 +10,7 @@ In this document:
 4. [Watching](#watching)
 5. [Comparing and patching](#comparing-and-patching)
 6. [Host calls and their operations](#host-calls-and-their-operations)
-7. [The C# half](#the-c-half)
+7. [Connections](#connections)
 8. [Decisions not taken](#decisions-not-taken)
 
 ## Architecture
@@ -123,49 +123,38 @@ Nexo keeps a host call's function arguments open until the prepared call is disp
 
 An owned write's target is kept by `OwnedWrites`, one for each set of the module's implementations, so one instance of the library, as its registry and its observations are: by the element in a weak map, and by a key naming the target within it, as `attribute tabindex` or `class open`, the holders of each target in the order they began, the value the target held before the first, and the value DOMQL last wrote, which it reads back from the element after writing so the browser's serialization decides it. A holder that keeps its value observes its element's attribute with a mutation observer filtered to it, one for the holding, kept through every update that holds the same target and keeps it still, as [D85](decisions.md#d85) records, the `class` and `style` attributes for a class and a style property, and its child list and their text for its text, and writes its value again among the next animation frame's writes, through the environment's `frame`, rather than in the mutation's own microtask, so a frame watch reads the value kept in the frame it was written in. Having written again, it notes the attribute or the text as the other writer left it, from the target's `written`, and asks two frames more of the schedule. A change before the second runs that restores what it noted is an answer: the writer keeps a value of its own, in a microtask or a frame of its own, so the holder yields to it, writing nothing more until its next update, where two writers that each kept a value would alternate once a frame without end. A change that leaves anything else is a patch, a framework rendering the element again, and is undone as the first was. A text target writes the data of the element's one text node, finding the node again at each read and write, so a framework that rendered it keeps it.
 
-## The C# half
+<a id="the-c-half"></a>
 
-The C# half is DOMQL from a .NET application, as [the .NET half](../spec/dotnet.md) specifies it. It is DOMQL's own host of a [connection](../spec/connections.md), and keeps a copy of each result its watches deliver, as [keeping a copy of a result](../spec/results.md#results-keeping-a-copy) sets out. [D118](decisions.md#d118) records the connection and [D119](decisions.md#d119) the half.
+## Connections
+
+A host whose code runs elsewhere, as a .NET application's does, reaches DOMQL through a [connection](../spec/connections.md), as [D118](decisions.md#d118) records. [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), a project of its own, is DOMQL's host of one for .NET applications, as [D120](decisions.md#d120) records.
 
 | Part | What it does | Source |
 | --- | --- | --- |
-| The connection, in the browser | Carries a host's requests out in batches, answering each once its task ends, and sends the deliveries of each task together, a watch's paced by the acknowledgment of the one before it | `src/connections/Connection.mjs` |
-| Its module for .NET | Opens a connection whose deliveries reach .NET, each batch as text within a budget and as a stream beyond it | `nuget/scripts/domql.dotnet.js`, served beside the bundle |
-| The connection, in .NET | Queues the requests of one turn and sends them as one call once the connection has opened, routes each answer and delivery to its handle, and names each query by its key once the browser has made it | `DomqlConnection`, `DomqlRequest`, `DomqlReceiver` |
-| Owners and handles | Start operations for an owner, end every one of them in one request, and drop what an earlier generation delivered | `DomqlOwner`, `DomqlHandle`, `DomqlWatch<T>`, `DomqlSubscription<T>`, `DomqlExecution` |
-| The copy | Applies change sets by DOMQL's rules, and maps the copy onto the query's type | `DomqlChangeSet`, `DomqlQuery<T>` |
+| The connection | Carries a host's requests out in batches, answering each once its task ends, and sends the deliveries of each task together, a watch's paced by the acknowledgment of the one before it | `src/connections/Connection.mjs` |
+| The conformance corpus | Each case a previous result, a change set and the result they give, which DOMQL's applier passes, and a host's that keeps a copy of a result | `tests/_conformance/change-sets.json` |
 
-### A turn, a task
+### A task's requests and deliveries
 
-- **.NET's side.** A request is queued as it is made. The first of a turn posts a flush to the synchronization context it was made in, so it runs once the turn ends: every watch, subscription and execution the turn starts crosses in one call. The flush waits for the connection to open, and takes what is queued then, so the requests made while the module imports cross with the first batch.
-- **The browser's side.**
-  - A batch's answers settle once the task that carried its requests out has ended. A message posted to the window's own channel runs after that task's microtasks.
-  - A watch evaluates first in a microtask, so its snapshot answers its request, and so does an execution that settles at once, as a focus or an instant scroll does.
-  - Deliveries are queued as they happen, and a microtask sends the task's together.
-- **Answers and deliveries race.** The runtime orders no call's result before the calls the browser makes while it runs, so a delivery sent during a request's task may reach .NET before its answer. A watch holds such deliveries, and applies them in order after its answer's snapshot.
+- **A batch's answers** settle once the task that carried its requests out has ended. A message posted to the window's own channel runs after that task's microtasks.
+- **A watch evaluates first in a microtask,** so its snapshot answers its request, and so does an execution that settles at once, as a focus or an instant scroll does.
+- **Deliveries are queued as they happen,** and a microtask sends the task's together.
+- **Answers and deliveries race.** A transport may deliver a call the browser makes during a request's task before that request's answer, so a host holds a watch's deliveries until its answer arrives.
 
-### Watches and their copies
+### Watches
 
 - **A watch in the browser** watches live state, so each change event carries its change set. Its first result answers its request, or is delivered whole.
 - **One delivery in flight.** Each later delivery waits for the acknowledgment of the batch holding the one before it. What arises meanwhile is joined: change sets concatenated, since they compose ([D65](decisions.md#d65)), unless the snapshot whole is shorter; a snapshot whole in place of what waits before it; a failure kept in its place.
-- **.NET applies, then acknowledges.** It applies a change set to its copy, a `JsonNode`, and maps it onto the query's type before the batch is acknowledged. The watch's handler is called after, one call at a time, with the latest result. So a slow handler never holds the next change set, and never sees a copy partly applied.
-- **An uncertain copy.** A change set that doesn't apply makes the copy uncertain. The watch asks for its snapshot whole, and skips change sets until it arrives.
-- **Reconnecting.** A host whose connection to the browser resumes calls `RefreshAsync`, which has every watch deliver its snapshot whole in one request.
 
 ### Events
 
-- **An event is delivered as it happens.** It is never held behind a watch's acknowledgment, nor joined, as [D69](decisions.md#d69) requires.
-- **.NET awaits its handler** before it answers the batch. So the event's acknowledgment in the browser follows the handler, and its answer answers the event source.
+- **An event is delivered as it happens.** It is never held behind a watch's acknowledgment, nor joined, as [D69](decisions.md#d69) requires. Its acknowledgment settles as the host's answer does.
 - **A limit.** A batch sent while earlier ones have left 4,096 deliveries unacknowledged closes the connection; one task of many deliveries crosses whole, so a refresh of thousands of watches closes nothing.
 
 ### Queries and their keys
 
-- **A query's key.** Each query has a key in its connection, by its text and its declared types. Its text crosses with the first request that names it in a batch. Every request after the browser made it names it by its key alone. A query the browser refused crosses with its text again.
+- **A query's key.** A host names a query by a key of its own, giving its text with the first request that needs it, and naming it by its key alone after. A query the browser refused is made by no key.
 - **Many panes, one text.** A page of fifty panes, each watching one query, sends its text once.
-
-### Crossings
-
-The calls each operation takes, between .NET and the browser, are [the .NET half's crossings](../spec/dotnet.md#dotnet-crossings). A first operation imports one module, the one the package serves beside the bundle.
 
 ## Decisions not taken
 
