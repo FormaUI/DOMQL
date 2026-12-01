@@ -17,7 +17,7 @@ Each entry says what its version breaks:
 
 ## `1.0.0-preview.2`
 
-*Unreleased · Nexo language `1.0.0-preview.3` · definition format 38*
+*December 1, 2026 · Nexo language `1.0.0-preview.3` · definition format 38*
 
 ```domql
 box.layoutSize?.inline     // the size layout gives the box along its line, a transform aside; NEXO3001 before, no such member
