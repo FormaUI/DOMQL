@@ -17,7 +17,7 @@ Each entry says what its version breaks:
 
 ## `1.0.0-preview.3`
 
-*Unreleased · Nexo language `1.0.0-preview.3` · definition format 38*
+*December 3, 2026 · Nexo language `1.0.0-preview.3` · definition format 38*
 
 ```js
 await connection.requestAsync([{ request: 'watch', handle: 1, query: { key: 'focus', text: 'Domql.document.activeElement?.id' }, options: { schedule: 'immediate' }, waitForAcknowledgment: false }]);

@@ -9,7 +9,7 @@ Each release of DOMQL's packages, newest first. The npm package `@formaui-net/do
 
 ## `1.0.0-preview.5`
 
-*Unreleased · specification `1.0.0-preview.3` · Nexo language `1.0.0-preview.3` · definition format 38*
+*December 3, 2026 · specification `1.0.0-preview.3` · Nexo language `1.0.0-preview.3` · definition format 38*
 
 - A connection's watch request that sets `waitForAcknowledgment` to false sends each change with the task it happened in, joined to none, so a host hears it in order with the events after it, where a watch's change otherwise waits while the one before it is unacknowledged. A `waitForAcknowledgment` that is neither true, false nor null is refused with `DOMQL2023`.
 - A refusal quotes a value it can't write as JSON, as a BigInt, by its type, where it failed without a code.
