@@ -2,11 +2,11 @@
 
 ## Current state
 
-**DOMQL is in its preview, `1.0.0-preview.2`. Its vocabulary, queries, watches, events, executions and behaviors are implemented on Nexo's language `1.0.0-preview.3`, definition version 38. The specification describes DOMQL's `1.0.0-preview.2`, which the implementation follows: the DOM declared as DOMQL's own types, read through the `Domql` module every query imports. Every [planned capability](#planned-capabilities) is implemented or declined, the C# half's among them.**
+**DOMQL is in its preview, `1.0.0-preview.3`. Its vocabulary, queries, watches, events, executions and behaviors are implemented on Nexo's language `1.0.0-preview.3`, definition version 38. The specification describes DOMQL's `1.0.0-preview.3`, which the implementation follows: the DOM declared as DOMQL's own types, read through the `Domql` module every query imports. Every [planned capability](#planned-capabilities) is implemented or declined, the C# half's among them.**
 
 | Version | Implementation | Specification |
 | --- | --- | --- |
-| DOMQL specification | `1.0.0-preview.2` | `1.0.0-preview.2` |
+| DOMQL specification | `1.0.0-preview.3` | `1.0.0-preview.3` |
 | Nexo language | `1.0.0-preview.3` | `1.0.0-preview.3` |
 | Definition format | 38 | 38 |
 
@@ -24,7 +24,7 @@ The [specification](../spec/README.md) defines the contract, and the [design](do
 | --- | --- |
 | [The C# half](#the-c-half) | Implemented |
 | [Planned capabilities](#planned-capabilities) | Each implemented or declined |
-| [Release](#release) | Done: `1.0.0-preview.4`, on the specification `1.0.0-preview.2`, is released |
+| [Release](#release) | `1.0.0-preview.4` is released; `1.0.0-preview.5`, on the specification `1.0.0-preview.3`, is unreleased |
 | [What 1.0 requires](#what-1-0-requires) | Six requirements, three met |
 
 - **A specification version collects the changes between two releases.** A change to DOMQL's contract joins the [version history](../VERSION-HISTORY.md)'s newest entry while it reads *Unreleased*, and opens the next version's entry once it is released, as [D79](decisions.md#d79) records.
@@ -134,6 +134,7 @@ Each feature, the contract that states it, its state in the implementation, and 
 | The beta, its promise and the changelog | [Version history](../VERSION-HISTORY.md#v1-0-0-beta-1), [changelog](../CHANGELOG.md) | Implemented, as [D75](decisions.md#d75) records | [`beta.1`](../VERSION-HISTORY.md#v1-0-0-beta-1) |
 | The preview, the beta's promise under FormaUI Versioning's name for it | [Stages](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#stages) | Implemented, as [D106](decisions.md#d106) records | [`preview.1`](../VERSION-HISTORY.md#v1-0-0-preview-1) |
 | A connection, carrying DOMQL's operations across a boundary as messages, which [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET) hosts for .NET applications | [Connections](../spec/connections.md) | Implemented, as [D118](decisions.md#d118) records | [`preview.2`](../VERSION-HISTORY.md#v1-0-0-preview-2) |
+| A watch that waits for no acknowledgment, each change crossing in order with the page's events | [Pacing](../spec/connections.md#connections-pacing) | Implemented, as [D121](decisions.md#d121) records | [`preview.3`](../VERSION-HISTORY.md#v1-0-0-preview-3) |
 
 <a id="migration-to-nexo"></a>
 <a id="implementation-plan"></a>
@@ -158,7 +159,7 @@ Contracts: [Queries](../spec/queries.md), [types](../spec/vocabulary.md#vocabula
 
 **Implemented.** [D118](decisions.md#d118) records the connection, in place of the outline [D46](decisions.md#d46) waited with, and [D120](decisions.md#d120) the .NET half's move to a project of its own.
 
-- **A connection,** `domql.connect`, carries a host's requests in batches, answered as their task ends, and sends each task's deliveries together, a watch's paced by its acknowledgment and an event behind nothing.
+- **A connection,** `domql.connect`, carries a host's requests in batches, answered as their task ends, and sends each task's deliveries together, a watch's paced by its acknowledgment and an event behind nothing. A watch whose request sets `waitForAcknowledgment` to false crosses each change as it happens, in order with the events after it ([D121](decisions.md#d121)).
 - **[DOMQL.NET](https://github.com/FormaUI/DOMQL.NET)** is DOMQL's host of one for .NET applications, with its own specification, status and records.
 - **One way of applying:** the conformance corpus, `tests/_conformance/change-sets.json`, which DOMQL's JavaScript applier passes, and DOMQL.NET's tests read and pass.
 

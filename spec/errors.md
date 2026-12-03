@@ -47,7 +47,7 @@ A caller's use of the API, refused where it is made.
 | `DOMQL2020` | A watch's `reportOn` that is no list of paths |
 | `DOMQL2021` | A query `domql.prepare` is given that gives `imports` of its own, since DOMQL reads its text with `Domql` supplied |
 | `DOMQL2022` | `domql.connect` given a deliver that is no function |
-| `DOMQL2023` | A [connection's](connections.md#connections-requests) request that names no request it carries out, or a list of requests that is no list |
+| `DOMQL2023` | A [connection's](connections.md#connections-requests) request that names no request it carries out, a watch request whose `waitForAcknowledgment` is neither true, false nor null, or a list of requests that is no list |
 | `DOMQL2024` | A connection's request naming a query by a key no earlier request made |
 | `DOMQL2025` | A connection's request whose handle is no string or number, runs already, or runs no operation of the kind it asks for; or whose owner is no string, number or null |
 

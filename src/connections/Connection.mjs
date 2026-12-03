@@ -1,6 +1,6 @@
 /**
  * Connection — DOMQL's operations carried across a boundary as messages: the requests a host sends in batches, each answered as its batch's task ends, and the deliveries DOMQL sends back, those of one task together,
- * each watch's paced by the acknowledgment of the one before it
+ * each watch's paced by the acknowledgment of the one before it, unless its request waits for no acknowledgment
  */
 
 import { NexoError } from '@formaui-net/nexo';
@@ -104,7 +104,7 @@ export class Connection {
             }
 
             if (request === null || typeof request !== 'object' || !REQUESTS.has(request.request)) {
-                throw NexoError.structure('DOMQL2023', `A request names what it asks for, as request: 'watch', and this one names ${JSON.stringify(request?.request ?? null)}`, {});
+                throw NexoError.structure('DOMQL2023', `A request names what it asks for, as request: 'watch', and this one names ${Connection.#quote(request?.request ?? null)}`, {});
             }
 
             if (STARTING.has(request.request)) {
@@ -172,9 +172,21 @@ export class Connection {
         };
     }
 
-    /** Starts a watch of live state, whose first snapshot answers the request where the task gave it one, and whose every later change is delivered, paced by the acknowledgment of the one before it. */
+    /**
+     * Starts a watch of live state, whose first snapshot answers the request where the task gave it one, and whose every later change is delivered: paced by the acknowledgment of the one before it, or, where the
+     * request's `waitForAcknowledgment` is false, with the task it happened in, as an event is. A null or absent `waitForAcknowledgment` waits.
+     */
     #watch(request) {
-        const handle = { id: request.handle, kind: 'watch', owner: this.#ownerOf(request), generation: Connection.#generationOf(request), request, watch: null, isAnswered: false, isWholeNext: false, isSuspended: false, unacknowledged: 0, waiting: [] };
+        const wait = request.waitForAcknowledgment ?? true;
+
+        if (typeof wait !== 'boolean') {
+            throw NexoError.structure('DOMQL2023', `A watch request's waitForAcknowledgment is true, false or null, and this one is ${Connection.#quote(wait)}`, {});
+        }
+
+        const handle = {
+            id: request.handle, kind: 'watch', owner: this.#ownerOf(request), generation: Connection.#generationOf(request), request, watch: null,
+            waitsForAcknowledgment: wait, epoch: 0, isAnswered: false, isWholeNext: false, isSuspended: false, unacknowledged: 0, waiting: [],
+        };
 
         this.#startWatch(handle, request);
         this.#handles.set(handle.id, handle);
@@ -216,33 +228,36 @@ export class Connection {
         }
 
         if (args.status === 'failed') {
-            this.#paced(handle, { error: Connection.#errorOf(args.error) });
+            this.#pace(handle, { error: Connection.#errorOf(args.error) });
 
             return;
         }
 
         if (handle.isWholeNext) {
             handle.isWholeNext = false;
-            this.#paced(handle, { snapshot: args.snapshot });
+            this.#pace(handle, { snapshot: args.snapshot });
 
             return;
         }
 
         if (args.changes.length > 0) {
-            this.#paced(handle, { changes: args.changes, snapshot: args.snapshot });
+            this.#pace(handle, { changes: args.changes, snapshot: args.snapshot });
         }
     }
 
     /**
      * Sends a watch's delivery where none of its own is unacknowledged, and otherwise keeps it waiting, joined to those waiting already: a change set to the one before it, concatenated, as change sets compose, unless
      * the snapshot whole is shorter; a snapshot whole in place of all that waits, which it brings the host's copy past; and a failure after what came before it, in place of a failure waiting last. So the host hears a
-     * watch's deliveries in the order they happened, every one it waits for joined in one batch. A watch whose delivery the host rejected waits until it is refreshed.
+     * watch's deliveries in the order they happened, every one it waits for joined in one batch. A watch that waits for no acknowledgment sends each delivery at once, joined to none. A watch whose delivery the host
+     * rejected waits, joining what arises, until it is refreshed.
      */
-    #paced(handle, delivery) {
+    #pace(handle, delivery) {
         const { waiting } = handle;
         const last = waiting.at(-1);
 
-        if (delivery.snapshot !== undefined && delivery.changes === undefined) {
+        if (!handle.waitsForAcknowledgment && !handle.isSuspended) {
+            waiting.push(delivery);
+        } else if (delivery.snapshot !== undefined && delivery.changes === undefined) {
             waiting.splice(0, waiting.length, delivery);
         } else if (delivery.error !== undefined && last?.error !== undefined) {
             waiting[waiting.length - 1] = delivery;
@@ -254,14 +269,18 @@ export class Connection {
             waiting.push(delivery);
         }
 
-        if (handle.unacknowledged === 0 && !handle.isSuspended) {
+        if ((handle.unacknowledged === 0 || !handle.waitsForAcknowledgment) && !handle.isSuspended) {
             this.#sendWaiting(handle);
         }
     }
 
-    /** Queues every delivery waiting of a watch, in order, each holding its change set, its snapshot or its failure, and the watch's own unacknowledged until the host settles them. */
+    /**
+     * Queues every delivery waiting of a watch, in order, each holding its change set, its snapshot or its failure, and the watch's own unacknowledged until the host settles them. A rejection suspends the watch only
+     * where no refresh or update has come since the delivery was sent, as a host that rejects a batch late may, with a later one of the watch in flight.
+     */
     #sendWaiting(handle) {
         const deliveries = handle.waiting.splice(0);
+        const { epoch } = handle;
 
         handle.unacknowledged += deliveries.length;
 
@@ -269,7 +288,10 @@ export class Connection {
             const sent = { handle: handle.id, generation: handle.generation, ...(changes !== undefined ? { changes } : error !== undefined ? { error } : { snapshot }) };
 
             this.#enqueue(sent, () => this.#acknowledged(handle), () => {
-                handle.isSuspended = true;
+                if (handle.epoch === epoch) {
+                    handle.isSuspended = true;
+                }
+
                 this.#acknowledged(handle);
             });
         }
@@ -351,6 +373,7 @@ export class Connection {
 
         this.#startWatch(handle, next);
         watch.dispose();
+        handle.epoch += 1;
         handle.isSuspended = false;
         handle.request = next;
         handle.generation = Connection.#generationOf(request, handle.generation);
@@ -374,18 +397,19 @@ export class Connection {
             }
 
             handle.isWholeNext = true;
+            handle.epoch += 1;
             handle.isSuspended = false;
             handle.waiting = [];
             watch.refreshAsync({ resample: request.resample === true }).then(() => {
                 // A refresh whose result is unchanged raises no change, so the snapshot it settled on is delivered whole.
                 if (handle.watch === watch && handle.isWholeNext && watch.status === 'ready') {
                     handle.isWholeNext = false;
-                    this.#paced(handle, { snapshot: watch.snapshot });
+                    this.#pace(handle, { snapshot: watch.snapshot });
                 }
             }, error => {
                 // A failed evaluation raises its change, which delivered the failure already; a refresh that failed otherwise delivers its own.
                 if (handle.watch === watch && !(watch.status === 'failed' && watch.error === error)) {
-                    this.#paced(handle, { error: Connection.#errorOf(error) });
+                    this.#pace(handle, { error: Connection.#errorOf(error) });
                 }
             });
         }
@@ -580,6 +604,15 @@ export class Connection {
     /** The keys given of an object, those it holds alone. */
     static #pick(source, keys) {
         return source === null || typeof source !== 'object' ? {} : Object.fromEntries(keys.filter(key => Object.hasOwn(source, key)).map(key => [key, source[key]]));
+    }
+
+    /** A value as a refusal quotes it: as JSON, or by its type where JSON can't write it, as a BigInt or a cycle. */
+    static #quote(value) {
+        try {
+            return JSON.stringify(value) ?? typeof value;
+        } catch {
+            return `a ${typeof value}`;
+        }
     }
 
     /** A failure as a host reads it: its code, kind, message and location where DOMQL or Nexo made it, its message alone otherwise. */

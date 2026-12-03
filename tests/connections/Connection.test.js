@@ -115,10 +115,17 @@ describe('a connection', () => {
             { request: 'watch', handle: 1, query: 'count', bindings: { panel } },
             { request: 'watch', handle: 7, owner: { name: 'a' }, query: 'count', bindings: { panel } },
             { request: 'watch', handle: 8, query: { key: 'broken', text: 'panel {' } },
+            { request: 'watch', handle: 9, query: 'count', bindings: { panel }, waitForAcknowledgment: 'no' },
+            { request: 'watch', handle: 10, query: 'count', bindings: { panel }, waitForAcknowledgment: 1n },
+            { request: 'watch', handle: 11, query: 'count', bindings: { panel }, waitForAcknowledgment: null },
         ]);
 
         expect(answers.slice(0, 4)).toEqual([{ snapshot: { count: 1 } }, { snapshot: { count: 1 } }, { value: true }, { value: 1 }]);
-        expect(answers.slice(4).map(({ error }) => [error.code, error.kind])).toEqual([['DOMQL2024', 'structure'], ['DOMQL2023', 'structure'], ['DOMQL2025', 'structure'], ['DOMQL2025', 'structure'], ['NEXO1051', 'syntax']]);
+        expect(answers.slice(4, 11).map(({ error }) => [error.code, error.kind])).toEqual([
+            ['DOMQL2024', 'structure'], ['DOMQL2023', 'structure'], ['DOMQL2025', 'structure'], ['DOMQL2025', 'structure'], ['NEXO1051', 'syntax'], ['DOMQL2023', 'structure'], ['DOMQL2023', 'structure'],
+        ]);
+        expect(answers[10].error.message).toContain('a bigint');
+        expect(answers[11]).toEqual({ snapshot: { count: 1 } });
         expect(answers[8].error.location).toMatchObject({ line: 1 });
     });
 
@@ -175,6 +182,78 @@ describe('a connection', () => {
         host.settle(1, ['one', 'two']);
 
         expect(await Promise.all([first, second])).toEqual(['one', 'two']);
+    });
+
+    it('delivers each change of a watch that waits for no acknowledgment with the task it happened in, joined to none, so the host hears it in order with the events after it, as it can\'t a paced watch\'s', async () => {
+        await host.connection.requestAsync([
+            { request: 'watch', handle: 1, query: count, bindings: { panel }, options: immediately, waitForAcknowledgment: false },
+            { request: 'watch', handle: 2, query: 'count', bindings: { panel }, options: immediately },
+            { request: 'subscribe', handle: 3, owner: 'a', query: { key: 'presses', text: 'import Desk\npanel:presses()' }, bindings: { panel } },
+        ]);
+
+        panel.append(document.createElement('i'));
+        await nextTask();
+        panel.append(document.createElement('u'));
+        await nextTask();
+        presses(1);
+        await nextTask();
+
+        const sent = () => host.batches.map(batch => batch.map(({ handle, event, changes, snapshot }) => [handle, event ?? changes?.[0].value ?? snapshot.count]));
+
+        // The other watch's second change waits for the host to apply its first, so the press crosses before it.
+        expect(sent()).toEqual([[[1, 2], [2, 2]], [[1, 3]], [[3, 1]]]);
+
+        host.settle(0);
+        await nextTask();
+
+        expect(sent().slice(3)).toEqual([[[2, 3]]]);
+
+        // A batch the host rejected leaves the watch waiting, joining what arises, until it is refreshed.
+        host.reject(1, new Error('lost'));
+        await nextTask();
+        panel.append(document.createElement('s'));
+        await nextTask();
+
+        expect(sent().slice(4)).toEqual([]);
+
+        await host.connection.requestAsync([{ request: 'refresh', handle: 1 }]);
+        await nextTask();
+
+        expect(host.batches.slice(4)).toEqual([[{ handle: 1, generation: 0, snapshot: { count: 4 } }]]);
+    });
+
+    it('lets a batch the host rejects after a refresh or an update suspend no watch that waits for no acknowledgment, which an update keeps', async () => {
+        await host.connection.requestAsync([{ request: 'watch', handle: 1, query: count, bindings: { panel }, options: immediately, waitForAcknowledgment: false }]);
+
+        const counts = () => host.batches.map(batch => batch.map(({ generation, changes, snapshot }) => [generation, changes?.[0].value ?? snapshot.count]));
+
+        panel.append(document.createElement('i'));
+        await nextTask();
+        panel.append(document.createElement('u'));
+        await nextTask();
+
+        // The first batch is rejected, the watch refreshed, and only then the second rejected: the refresh resumed the watch, and the late rejection leaves it resumed.
+        host.reject(0, new Error('lost'));
+        await nextTask();
+        await host.connection.requestAsync([{ request: 'refresh', handle: 1 }]);
+        await nextTask();
+        host.reject(1, new Error('lost'));
+        await nextTask();
+        panel.append(document.createElement('s'));
+        await nextTask();
+
+        expect(counts()).toEqual([[[0, 2]], [[0, 3]], [[0, 3]], [[0, 4]]]);
+
+        // An update keeps the watch's waiting, whatever it gives, and a rejection of a batch sent before it suspends nothing.
+        await host.connection.requestAsync([{ request: 'update', handle: 1, generation: 1, bindings: { panel }, options: immediately, waitForAcknowledgment: true }]);
+        host.reject(3, new Error('lost'));
+        await nextTask();
+        panel.append(document.createElement('b'));
+        await nextTask();
+        panel.append(document.createElement('q'));
+        await nextTask();
+
+        expect(counts().slice(4)).toEqual([[[1, 5]], [[1, 6]]]);
     });
 
     it('answers an execution still waiting as its task ends as pending, and delivers its value once it settles', async () => {

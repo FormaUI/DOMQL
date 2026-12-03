@@ -13,6 +13,24 @@ Each entry says what its version breaks:
 - **From `1.0.0-beta.1` until the first release candidate,** through the betas and the previews, a decision may be replaced where a demonstrated fault, an ambiguous contract or a measured cost justifies it, whether or not Forma has met it, as [D100](docs/decisions.md#d100) records. A version that breaks what the one before it allowed says, beside each break, how a query, a caller or a module migrates.
 - **From `1.0.0-rc.1` on,** nothing breaks before 2.0, as [FormaUI Versioning's stages](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#stages) promise.
 
+<a id="v1-0-0-preview-3"></a>
+
+## `1.0.0-preview.3`
+
+*Unreleased · Nexo language `1.0.0-preview.3` · definition format 38*
+
+```js
+await connection.requestAsync([{ request: 'watch', handle: 1, query: { key: 'focus', text: 'Domql.document.activeElement?.id' }, options: { schedule: 'immediate' }, waitForAcknowledgment: false }]);
+// each change crosses with the task it happened in, so the host hears it before a key pressed after it; before, a change waited behind the last one's acknowledgment while the key crossed at once
+
+await connection.requestAsync([{ request: 'watch', handle: 2, query: 'focus', waitForAcknowledgment: 'no' }]); // [{ error: { code: 'DOMQL2023', … } }]; the field unread before
+```
+
+**Connections**
+
+- [A watch that waits for no acknowledgment](spec/connections.md#connections-pacing): a watch request that sets `waitForAcknowledgment` to false sends each change with the task it happened in, joined to none, as an event is sent, so a host hears it in order with the page's events. A watch waits as before unless its request says otherwise, an update keeps what its request said, and a `waitForAcknowledgment` that is neither true, false nor null is refused with `DOMQL2023`, as [D121](docs/decisions.md#d121) records.
+- A rejection that settles after a watch's refresh or update suspends the watch no more, since the delivery it rejects came before them.
+
 <a id="v1-0-0-preview-2"></a>
 
 ## `1.0.0-preview.2`

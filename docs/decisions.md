@@ -1889,3 +1889,27 @@ Each entry is one of three kinds:
   - DOMQL is a JavaScript library. Its gate, its package and its records had grown a .NET project, a C# test step and a dependency a JavaScript host never uses.
   - The .NET half versions apart from DOMQL: a change to its API is no change to DOMQL's contract.
 - **Declined:** Moving the connection too. DOMQL would keep no API for a host across a boundary, and DOMQL.NET would reach into DOMQL's internals.
+
+<a id="d121"></a>
+
+## D121 — A watch a host acts on with events can wait for no acknowledgment
+
+*December 3, 2026*
+
+- **Kind:** Contract: a feature Forma's scripts need, as [what 1.0 requires](features-status.md#what-1-0-requires) allows, refining [D118](#d118)'s pacing.
+- **Decision:**
+  - A connection's watch request may set `waitForAcknowledgment` to false. Each change of that watch then crosses with the task it happened in, joined to none, as an event does.
+  - A watch waits for its acknowledgments unless its request says otherwise, as [D118](#d118) set out; null or absent, it waits. An update keeps what the request said. A `waitForAcknowledgment` that is neither true, false nor null is refused with `DOMQL2023`.
+  - A batch the host rejects leaves either kind of watch waiting until it is refreshed. Each refresh and update starts an epoch of the watch's, so the rejection of a delivery sent before it, which a watch that waits for none may have in flight, suspends nothing.
+  - Its deliveries count toward the connection's limit of 4,096 unacknowledged, as events do.
+- **Why:**
+  - A watch's change waits while the one before it is unacknowledged, and an event never waits. So an event could reach the host before a change the page made ahead of it. Focus moved twice, then a key pressed: the host heard the first move, the key, then the second move.
+  - Forma's design asks that a press or a key act on where the focus went, so its host sends every state of focus in the order it is measured, each as it happens. DOMQL's connection is that host now ([D118](#d118)), so it carries the same order.
+  - Projecting the focus into each event would serve the events a host subscribes to, not one it hears by another route, as a framework's own click.
+  - The name says what the option turns off, as `acceptPartialObservation` says what it turns on, and spells acknowledgment out, as the specification does.
+  - The cost is the host's choice: a delivery for each change, for the watches that need their order.
+- **Declined:**
+  - Every event carrying the changes waiting before it. Every watch would cross with each event of a drag, so pacing would end where a slow host needs it most.
+  - Waiting for none by default. A watch nothing acts on in order would cost a delivery for each change.
+  - `paced`, the name first given, which names the specification's section rather than what a host turns off; and `waitForAck`, which abbreviates the term the specification spells out.
+  - A name for the effect, as `ordered`, which would say nothing of the delivery each change costs.

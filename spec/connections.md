@@ -47,19 +47,19 @@ In this document:
 
 | Request | Fields | Answer |
 | --- | --- | --- |
-| `watch` | `handle`, `owner`, `query`, `bindings`, `options`: `schedule`, `delay`, `reportOn`, `acceptPartialObservation` | `{ snapshot }`; or `{ pending: true }`, the snapshot delivered whole, with `error` where the first evaluation failed |
+| `watch` | `handle`, `owner`, `query`, `bindings`, `waitForAcknowledgment`, `options`: `schedule`, `delay`, `reportOn`, `acceptPartialObservation` | `{ snapshot }`; or `{ pending: true }`, the snapshot delivered whole, with `error` where the first evaluation failed |
 | `subscribe` | `handle`, `owner`, `query`, `bindings`, `options`: `throttle`, `reactions` | `{}` |
 | `run` | `handle`, `owner`, `query`, `bindings` | `{}` |
 | `execute` | `handle`, `owner`, `query`, `bindings` | `{ value }` or `{ pending: true }` |
 | `evaluate` | `handle`, `owner`, `query`, `bindings` | `{ value }` or `{ pending: true }`, waiting for maintained members as `evaluateAsync` does |
 | `load` | `handle`, `modules` | `{ value: null }` or `{ pending: true }`, as `loadModulesAsync` loads them |
-| `update` | `handle`, `generation`, `bindings`, `options` | A watch watches anew with the new bindings and answers as a `watch` request does. A subscription subscribes anew, and an execution is updated in place, each answering `{}` |
+| `update` | `handle`, `generation`, `bindings`, `options` | A watch watches anew with the new bindings and answers as a `watch` request does, waiting for acknowledgments as its request said. A subscription subscribes anew, and an execution is updated in place, each answering `{}` |
 | `refresh` | `handle`, or none for every watch; `generation`; `resample` | `{}`; each watch's snapshot is delivered whole, changed or not |
 | `dispose` | `handle` | `{}` |
 | `release` | `owner` | `{}`; every handle of the owner ends |
 
 - **Each request fails alone.** A request that fails answers `{ error }`, and starts no handle. The others of its batch are carried out.
-- **Malformed requests.** One that names no request of the table is refused with `DOMQL2023`. A list of requests that is no list rejects the whole call with `DOMQL2023`.
+- **Malformed requests.** One that names no request of the table, or a watch whose `waitForAcknowledgment` is neither true, false nor null, is refused with `DOMQL2023`. A list of requests that is no list rejects the whole call with `DOMQL2023`.
 - **Queries cross once.** A request names its query as `{ key, text }`, or `{ key, definition }`, the first time. It may give `types` and `manifest` beside it, as [`domql.query`](queries.md#making-a-query-declared-types) takes them. Every later request names the query by its key alone. A key no earlier request made is refused with `DOMQL2024`. A query whose making was refused is made by no key, so the host sends its text again.
 - **Bindings** are the values the transport carried. An element the transport revives, as a .NET element reference becomes the element it names, binds as an element.
 - **Reactions** are given in the connection's own form, each `{ query, bindings }`.
@@ -80,19 +80,22 @@ Each delivery names the handle it belongs to:
 
 - **One task, one batch.** The deliveries of one task cross in one call to `deliver`, in the order they happened, across handles.
 - **The answers.** `deliver`'s promise answers one answer for each delivery. An event's answer is the host's answer to it. Where the event source declares [`answers`](behaviors.md#behaviors-answers), that answer answers the source. Every other answer is ignored.
-- **A host keeps its copy** of a watch's result by applying each delivery in order, as [keeping a copy of a result](results.md#results-keeping-a-copy) sets out.
+- **A host keeps its copy** of a watch's result by applying each delivery in order, as [keeping a copy of a result](results.md#results-keeping-a-copy) sets out: a watch that waits for no acknowledgment may have deliveries in several batches the host has not acknowledged, which it applies in the order `deliver` was called.
 
 <a id="connections-pacing"></a>
 
 ## Pacing
 
-- **A watch waits for its acknowledgment.** A watch's next delivery waits until `deliver` has settled the batch holding its last one. Whatever arises meanwhile waits, joined:
+- **A watch waits for its acknowledgment,** unless its request sets `waitForAcknowledgment` to false; a null or absent one waits. A watch's next delivery waits until `deliver` has settled the batch holding its last one. Whatever arises meanwhile waits, joined:
   - Two change sets join into one, concatenated, unless the snapshot whole is shorter.
   - A snapshot whole replaces everything waiting before it.
   - A failure keeps its place after what came before it.
+- **Or it waits for none.** Each change of a watch whose request sets `waitForAcknowledgment` to false crosses with the task it happened in, joined to none, as an event does, as [D121](../docs/decisions.md#d121) records:
+  - A host hears its changes in order with the page's events. One that acts on an event by the state the watch keeps, as a press acts on where the focus went, finds every change the watch evaluated before the event, so under the `immediate` schedule the state as it was when the event happened.
+  - It costs a delivery for each change, where a watch that waits joins those that arise while one is unacknowledged.
 - **An event never waits.** It crosses with the task it happened in, behind nothing, and is never joined or dropped, so a host hears events in the order the page did, as [D69](../docs/decisions.md#d69) requires. Its acknowledgment settles once the host has applied it: `deliver`'s promise settles the event's acknowledgment in the browser, so an event source that waits for it waits for the host.
-- **A rejected batch.** Where `deliver`'s promise rejects, each event of the batch is rejected in the browser. Each watch of the batch waits until it is refreshed, which delivers its snapshot whole.
-- **A limit.** Where earlier batches have left 4,096 deliveries the host has not acknowledged, the next batch closes the connection, reporting `DOMQL5026` to the window, rather than hold every occurrence for a host that answers none. One task of many deliveries crosses whole.
+- **A rejected batch.** Where `deliver`'s promise rejects, each event of the batch is rejected in the browser. Each watch of the batch waits until it is refreshed, which delivers its snapshot whole, joining what arises meanwhile, whether or not it waits for acknowledgments. A watch that waits for none may have later batches in flight: a host that rejects one of its batches applies none of its deliveries after it until the refresh's snapshot. A rejection that settles after the watch's refresh or update suspends it no more, since the delivery it rejects came before them.
+- **A limit.** Where earlier batches have left 4,096 deliveries the host has not acknowledged, the next batch closes the connection, reporting `DOMQL5026` to the window, rather than hold every occurrence for a host that answers none. Each change of a watch that waits for no acknowledgment counts toward it, as an event does. One task of many deliveries crosses whole.
 
 <a id="connections-handles"></a>
 

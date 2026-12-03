@@ -1,6 +1,6 @@
-# DOMQL Design v1.0.0-preview.2
+# DOMQL Design v1.0.0-preview.3
 
-The [DOMQL specification](../spec/README.md) is the contract: DOMQL's module, which declares the DOM as Nexo's domain, and the host that carries queries out against a document. This design sets out how this implementation is built to meet it, and the reasons behind the choices that shape it. It describes DOMQL's version `1.0.0-preview.2` on Nexo's definition version 38, as the specification does, and an outline of the C# half, which waits for its design; [the status overview](features-status.md) says where the implementation still differs. [Nexo's design](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/nexo-design.md), at the release DOMQL builds against, sets out how the language and its runtime are built.
+The [DOMQL specification](../spec/README.md) is the contract: DOMQL's module, which declares the DOM as Nexo's domain, and the host that carries queries out against a document. This design sets out how this implementation is built to meet it, and the reasons behind the choices that shape it. It describes DOMQL's version `1.0.0-preview.3` on Nexo's definition version 38, as the specification does, and an outline of the C# half, which waits for its design; [the status overview](features-status.md) says where the implementation still differs. [Nexo's design](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/nexo-design.md), at the release DOMQL builds against, sets out how the language and its runtime are built.
 
 In this document:
 
@@ -131,7 +131,7 @@ A host whose code runs elsewhere, as a .NET application's does, reaches DOMQL th
 
 | Part | What it does | Source |
 | --- | --- | --- |
-| The connection | Carries a host's requests out in batches, answering each once its task ends, and sends the deliveries of each task together, a watch's paced by the acknowledgment of the one before it | `src/connections/Connection.mjs` |
+| The connection | Carries a host's requests out in batches, answering each once its task ends, and sends the deliveries of each task together, a watch's paced by the acknowledgment of the one before it unless its request waits for none | `src/connections/Connection.mjs` |
 | The conformance corpus | Each case a previous result, a change set and the result they give, which DOMQL's applier passes, and a host's that keeps a copy of a result | `tests/_conformance/change-sets.json` |
 
 ### A task's requests and deliveries
@@ -145,6 +145,8 @@ A host whose code runs elsewhere, as a .NET application's does, reaches DOMQL th
 
 - **A watch in the browser** watches live state, so each change event carries its change set. Its first result answers its request, or is delivered whole.
 - **One delivery in flight.** Each later delivery waits for the acknowledgment of the batch holding the one before it. What arises meanwhile is joined: change sets concatenated, since they compose ([D65](decisions.md#d65)), unless the snapshot whole is shorter; a snapshot whole in place of what waits before it; a failure kept in its place.
+- **Or none waiting.** A watch whose request sets `waitForAcknowledgment` to false sends each delivery as it is queued, joined to none, so it crosses in order with the events of its task and those after it, as [D121](decisions.md#d121) records. A rejected batch suspends it until a refresh, as it suspends one that waits, and what arises meanwhile is joined.
+- **Epochs.** Each refresh and update starts an epoch of the watch's, in which its deliveries are sent, so the rejection of a delivery from an earlier epoch, settling late, suspends nothing.
 
 ### Events
 
