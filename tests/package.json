@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "test": "vitest run",
+        "test:documents": "vitest run Alignment.test.js DocumentExamples.test.js DocumentLinks.test.js PackageReadme.test.js",
         "test:browser": "vitest run --config vitest.browser.config.js",
         "test:scrollbars": "vitest run --config vitest.scrollbars.config.js",
         "test:engines": "vitest run --config vitest.engines.config.js",

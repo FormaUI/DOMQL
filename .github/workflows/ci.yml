@@ -1,35 +1,110 @@
 name: CI
+run-name: ${{ inputs.reason }}
 
-# The gate on every push but main's, which promotion fast-forwards to a commit that passed on candidate, and on every pull request, on a clean Linux machine of a fixed release, so a new image never changes a result unasked: the tests, the tests in a real browser, the bundle, the package project's build with no warnings, and the format check. A push to candidate runs the full gate, which packs the NuGet package and verifies it as consumers install it, and keeps the packages for the release to publish.
+# The gate's parts a change reaches, on every push but main's, which promotion fast-forwards to a commit that passed on candidate, and on every pull request, on a clean Linux machine of a fixed release, so a new image never changes a result unasked. A change to the documents alone runs the documents' checks; a change to the library runs the fast gate: the tests, the tests in a real browser, the bundle, the package project's build with no warnings, and the format check. A push to candidate, and a run a person dispatches with its reason, run every part, and candidate's runs the full gate, which packs the packages and verifies them as consumers install them, and keeps them for the release to publish.
 on:
   push:
     branches-ignore: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why the run is dispatched, which names the run
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
-# A newer push to a pull request supersedes the older run; every commit on a branch keeps its own result.
+# A newer run on a ref supersedes the one in progress. The next run counts its change from the newest commit the workflow passed on, so what a cancelled run would have checked is checked there.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
-# Where Playwright keeps the browser it installs, so the run can cache it.
+# Where Playwright keeps the browsers it installs, so the run can cache them.
 env:
   PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright
 
-# DOMQL builds against Nexo's npm package, and its link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag.
-defaults:
-  run:
-    working-directory: formaui-net.DOMQL
-
 # Each action is pinned to the commit of the release named in its comment.
 jobs:
-  gate:
-    name: Gate
+  reach:
+    name: Reach
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.reach.outputs.parts }}
+    steps:
+      # The history the change is counted through, without the files' contents.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      # Each part's patterns name the files its checks read: the documents' checks the documents and the workflows, and the library's every file its gate builds, tests or checks.
+      - name: Work out what the change reaches
+        id: reach
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@c9eb2635412fefbd30c34b543bfab461738736c2 # v1.0.0-preview.8
+        with:
+          parts: |
+            documents: *.md .github/*
+            library: src/* tests/* scripts/* nuget/*.props nuget/*.targets nuget/*.csproj nuget/*.slnx nuget/*.json build.ps1 package.json package-lock.json .editorconfig .gitattributes
+
+  # The documents' checks: every link a document gives, its examples and the versions it names. The library's unit tests hold them, so they run here only where a change reaches the documents and not the library.
+  documents:
+    name: Documents
+    needs: reach
+    if: fromJSON(needs.reach.outputs.parts).documents && !fromJSON(needs.reach.outputs.parts).library
+    runs-on: ubuntu-24.04
+    # DOMQL's link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag.
+    defaults:
+      run:
+        working-directory: formaui-net.DOMQL
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: formaui-net.DOMQL
+
+      # The tag of the Nexo release DOMQL builds against, the version of Nexo's package the lock installs.
+      - name: Read the Nexo release
+        id: nexo
+        run: echo "tag=v$(jq -r '.packages["node_modules/@formaui-net/nexo"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+
+      # Nexo's whole history, since DOMQL's documents link to the release's tag and to commits a record of the past names, which the link test reads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: FormaUI/Nexo
+          ref: ${{ steps.nexo.outputs.tag }}
+          path: formaui-net.Nexo
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            formaui-net.DOMQL/package-lock.json
+            formaui-net.DOMQL/tests/package-lock.json
+
+      # Nexo's package, which the documents' examples run on, and the tests' runner.
+      - name: Install the dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix tests --no-audit --no-fund
+
+      - name: Check the documents
+        run: npm run test:documents --prefix tests
+
+  library:
+    name: Library
+    needs: reach
+    if: fromJSON(needs.reach.outputs.parts).library
     runs-on: ubuntu-24.04
     env:
       CANDIDATE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/candidate' }}
+    # DOMQL builds against Nexo's npm package, and its link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag.
+    defaults:
+      run:
+        working-directory: formaui-net.DOMQL
     steps:
       # The gated commit alone, since the sources declare every version and nothing reads the history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -95,3 +170,27 @@ jobs:
             formaui-net.DOMQL/artifacts/*.snupkg
           if-no-files-found: error
           retention-days: 90
+
+  # The run's one status, which the rulesets require. A job its condition skips counts as passed, so the gate passes only where every part the change reaches passed.
+  gate:
+    name: Gate
+    needs: [reach, documents, library]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Hold the run to its parts' results
+        shell: pwsh
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          $results = $env:RESULTS | ConvertFrom-Json -AsHashtable
+
+          foreach ($job in $results.Keys | Sort-Object) {
+              Write-Host ('  {0,-9} {1}' -f $results[$job].result, $job)
+          }
+
+          $failed = @($results.Keys | Where-Object { $results[$_].result -notin 'success', 'skipped' } | Sort-Object)
+
+          if ($failed.Count -gt 0) {
+              throw "The gate failed: $($failed -join ', ') didn't pass."
+          }

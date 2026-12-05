@@ -113,6 +113,12 @@ The language a query is written in is Nexo's, and its contract is Nexo's.
 
 **The gates.** The fast gate, `./build.ps1 -Browser`, runs the tests, the tests in a real browser, the bundle, the package project's build with no warnings and the format check. The full gate, `./build.ps1 -Browser -Full`, runs it, then packs the npm package, the NuGet package and its symbols into `artifacts/`, checks each holds exactly the files its list in `scripts/packages/` names, and installs each outside the repository from a local feed: the npm package into a Node project, with Nexo's package from npm, which resolves a query and type-checks against its declarations, and the NuGet package into a web application whose published `domql.js` resolves a query.
 
+**The affected set** of a change is worked out from the paths it changes, as `ci.yml`'s parts are:
+
+- **The documents alone,** Markdown files and the workflows, reach the documents' checks, `npm run test:documents` from `tests/`: every link a document gives, its examples, and the versions it names.
+- **Every other file a check reads** reaches the fast gate: the sources, the tests, the scripts, the package project, `build.ps1`, `package.json` and its lock, `.editorconfig` and `.gitattributes`.
+- **What every check rests on, and what the packages hold,** reach the full gate: `build.ps1`, `package.json` and its lock, the package project, `scripts/bundle.mjs`, and `scripts/packages/` and `scripts/Test-Packages.ps1`, which verify the packages.
+
 **The platforms.** DOMQL is developed on Windows and checked on Linux, ubuntu-24.04, in CI, each with Node 24, the .NET SDK `nuget/global.json` pins, and the browsers Playwright installs: Chromium for the browser tests, and Chromium, Firefox and WebKit for the tests of what engines decide differently. Windows' tier is the gate on the development machine, and Linux's is CI's; a Linux tier on the development machine is [planned](docs/features-status.md#backlog).
 
 **What its runs take,** each gate's disk and memory, is [planned](docs/features-status.md#backlog).
@@ -121,7 +127,7 @@ The language a query is written in is Nexo's, and its contract is Nexo's.
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| `ci.yml` | Every push but `main`'s, and every pull request | The fast gate, and on a push to `candidate` the full gate, which keeps the packages it verified as its `packages` artifact |
+| `ci.yml` | Every push but `main`'s, every pull request, and a run dispatched by hand, which states its reason | The parts a change reaches, which Dev Workflows' `reach` works out from the newest commit the workflow passed on: the documents' checks where it reaches the documents alone, and the fast gate where it reaches the rest; on a push to `candidate` and a dispatched run, every part, and on `candidate` the full gate, which keeps the packages it verified as its `packages` artifact. Its last job, `Gate`, gives the run's one status, and a newer run on a ref cancels the one in progress |
 | `promotion.yml` | A pull request into `main` | The [promotion check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/releases.md#promotion) |
 | `release.yml` | A `v*` tag's push, in the `release` environment, which only `v*` tags deploy to | The [release check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/releases.md#the-release-check), then the full gate's packages attached to the tag's GitHub release with their digests, and the packages published to nuget.org and npm through trusted publishing |
 
@@ -162,7 +168,7 @@ After a release, the next change a caller can notice opens the changelog's next 
 
 ## Before opening a pull request
 
-Run `./build.ps1` from the repository root. This is the build gate: it runs tests, bundles the library, builds the package without warnings and checks formatting. Include the browser tests when your change affects browser behavior. CI runs the gate with browser tests on Linux for every pull request and every push but `main`'s, and the full gate on a push to `candidate`.
+Run `./build.ps1` from the repository root. This is the build gate: it runs tests, bundles the library, builds the package without warnings and checks formatting. Include the browser tests when your change affects browser behavior. CI runs what a change reaches, on Linux, for every pull request and every push but `main`'s: the documents' checks where it reaches the documents alone, the gate with browser tests where it reaches the rest, and the full gate on a push to `candidate`.
 
 In your pull request, explain the problem, the resulting behavior and how you verified the change. Mention any related issue and any checks you could not run.
 

@@ -94,6 +94,7 @@ Tests mirror `src/` under `tests/`. Layout, geometry and browser-managed state b
 | Command | Run from | Purpose |
 | --- | --- | --- |
 | `npm test` | `tests/` | Unit tests |
+| `npm run test:documents` | `tests/` | The documents' checks, among the unit tests: every link a document gives, its examples, and the versions it names |
 | `npm run test:browser` | `tests/` | Headless Chromium tests |
 | `npm run test:engines` | `tests/` | The tests of what engines decide differently, in Chromium, Firefox and WebKit |
 | `npm run bench` | `tests/` | Benchmarks, outside the gate |
@@ -102,7 +103,7 @@ Tests mirror `src/` under `tests/`. Layout, geometry and browser-managed state b
 | `./build.ps1 -Browser` | Repository root | The fast gate: the gate including browser tests |
 | `./build.ps1 -Browser -Full` | Repository root | The full gate: the fast gate, then the npm and NuGet packages packed and verified as consumers install them |
 
-Every compiler warning is a build failure. Keep `*.bench.js` and `*.scale.js` beside the corresponding tests, store baselines in `.sandbox/`, and record a measurement that decides something in the design, beside the decision it settles.
+Every compiler warning is a build failure. A change's affected set is worked out from the paths it changes, as [contributing](CONTRIBUTING.md#versions-and-releases) sets out. Keep `*.bench.js` and `*.scale.js` beside the corresponding tests, store baselines in `.sandbox/`, and record a measurement that decides something in the design, beside the decision it settles.
 
 ## Documentation and versions
 
