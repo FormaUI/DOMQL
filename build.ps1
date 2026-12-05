@@ -12,6 +12,8 @@ Also runs the tests that need a real browser's layout, in headless Chromium, and
 Runs the full gate: the gate, then the npm package, the NuGet package and its symbols packed into artifacts/ as a release ships them, each checked against the files its list names and installed into a consumer outside the repository, by scripts/Test-Packages.ps1. A release's full gate runs with -Browser too.
 
 .NOTES
+A run that passes ends by writing each step's time and its own, which CI adds to the job's summary too.
+
 DOMQL builds against Nexo's npm package, at the release package.json declares and the lock installs. Set NEXO_SOURCE to a Nexo checkout to build against that checkout's working tree instead, linked in the package's place, for a change made in both repositories. The link test reads Nexo's documents at the release's tag from Nexo's checkout: the one NEXO_SOURCE names, or formaui-net.Nexo beside this one, fetching the tag where the checkout lacks it.
 
 .EXAMPLE
@@ -42,6 +44,43 @@ $nodeModules = Join-Path $root 'node_modules'
 $nexoInstalled = Join-Path $nodeModules '@formaui-net' 'nexo'
 $nexoCheckout = if ($env:NEXO_SOURCE) { (Resolve-Path -LiteralPath $env:NEXO_SOURCE).Path } else { Join-Path (Split-Path $root -Parent) 'formaui-net.Nexo' }
 
+# Each step's time, written as a run that passes ends, so a change to the gate is measured step by step.
+$stepTimes = [System.Collections.Generic.List[object]]::new()
+$stepClock = [System.Diagnostics.Stopwatch]::new()
+$runClock = [System.Diagnostics.Stopwatch]::StartNew()
+$stepName = $null
+
+# Records the time of the step that is running, if one is.
+function Stop-Step {
+    if ($script:stepName) {
+        $stepTimes.Add([pscustomobject]@{ Step = $script:stepName; Seconds = $stepClock.Elapsed.TotalSeconds })
+        $script:stepName = $null
+    }
+}
+
+# Ends the step that is running, and starts the one named.
+function Start-Step {
+    param([Parameter(Mandatory)] [string] $Name)
+
+    Stop-Step
+    Write-Host $Name
+    $script:stepName = $Name
+    $stepClock.Restart()
+}
+
+# Writes each step's time and the run's, and in CI adds them to the job's summary.
+function Write-StepTime {
+    Stop-Step
+    $lines = @($stepTimes | ForEach-Object { '{0,8:N1} s  {1}' -f $_.Seconds, $_.Step }) + ('{0,8:N1} s  The run' -f $runClock.Elapsed.TotalSeconds)
+    Write-Host "Each step's time:"
+    $lines | ForEach-Object { Write-Host $_ }
+
+    if ($env:GITHUB_STEP_SUMMARY) {
+        $rows = @($stepTimes | ForEach-Object { '| {0} | {1:N1} s |' -f $_.Step, $_.Seconds }) + ('| The run | {0:N1} s |' -f $runClock.Elapsed.TotalSeconds)
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value (@("### Each step's time", '', '| Step | Time |', '| --- | --- |') + $rows + '')
+    }
+}
+
 # The Nexo release DOMQL builds against: the version the lock installs, which package.json declares as the lowest it works with.
 $nexoRelease = (Get-Content (Join-Path $root 'package-lock.json') -Raw | ConvertFrom-Json -AsHashtable).packages['node_modules/@formaui-net/nexo'].version
 $nexoTag = "v$nexoRelease"
@@ -58,7 +97,7 @@ function Remove-NodeModules {
 
 if ($Clean) {
     # The package project's bin and obj, its bundle, and the packed artifacts, which dotnet clean alone leaves behind.
-    Write-Host 'Cleaning'
+    Start-Step 'Cleaning'
     Get-ChildItem $nuget -Directory -Recurse -Include 'bin', 'obj', 'wwwroot' | Remove-Item -Recurse -Force
     if (Test-Path $artifacts) {
         Remove-Item $artifacts -Recurse -Force
@@ -85,7 +124,7 @@ elseif ($extracted) {
 
 foreach ($folder in $root, $tests) {
     if (-not (Test-Path (Join-Path $folder 'node_modules'))) {
-        Write-Host "Restoring $(Split-Path $folder -Leaf)"
+        Start-Step "Restoring $(Split-Path $folder -Leaf)"
         npm ci --prefix $folder --no-audit --no-fund
         if ($LASTEXITCODE -ne 0) {
             throw "npm ci failed for $folder."
@@ -113,30 +152,32 @@ if ($LASTEXITCODE -ne 0) {
     }
 }
 
-Write-Host 'Testing the scripts'
+Start-Step 'Testing the scripts'
 npm test --prefix $tests
 if ($LASTEXITCODE -ne 0) {
     throw 'The script tests failed.'
 }
 
 if ($Browser) {
-    Write-Host 'Testing in a browser'
+    Start-Step 'Installing the browsers'
     npx --prefix $tests playwright install chromium firefox webkit
     if ($LASTEXITCODE -ne 0) {
         throw 'Installing the browsers failed.'
     }
 
+    Start-Step 'Testing in a browser'
     npm run test:browser --prefix $tests
     if ($LASTEXITCODE -ne 0) {
         throw 'The browser tests failed.'
     }
 
+    Start-Step 'Testing scrollbars in a browser'
     npm run test:scrollbars --prefix $tests
     if ($LASTEXITCODE -ne 0) {
         throw 'The browser tests of scrollbars failed.'
     }
 
-    Write-Host 'Testing in each browser engine'
+    Start-Step 'Testing in each browser engine'
     npm run test:engines --prefix $tests
     if ($LASTEXITCODE -ne 0) {
         throw 'The tests in each browser engine failed.'
@@ -144,7 +185,7 @@ if ($Browser) {
 }
 
 # The bundle, the package and the sources all take their version from src/Versions.mjs.
-Write-Host 'Bundling'
+Start-Step 'Bundling'
 npm run bundle --prefix $root
 if ($LASTEXITCODE -ne 0) {
     throw 'The bundle failed.'
@@ -153,13 +194,13 @@ if ($LASTEXITCODE -ne 0) {
 # dotnet finds global.json from the working directory up, so the SDK it pins applies from the package project's folder.
 Push-Location $nuget
 try {
-    Write-Host 'Building'
+    Start-Step 'Building'
     dotnet build $solution -nologo
     if ($LASTEXITCODE -ne 0) {
         throw 'dotnet build failed.'
     }
 
-    Write-Host 'Checking formatting'
+    Start-Step 'Checking formatting'
     dotnet format $solution --verify-no-changes
     if ($LASTEXITCODE -ne 0) {
         throw 'dotnet format found changes to make; run: dotnet format Forma.DOMQL.slnx from nuget/'
@@ -170,6 +211,7 @@ finally {
 }
 
 if (-not $Full) {
+    Write-StepTime
     return
 }
 
@@ -180,7 +222,7 @@ if (Test-Path $artifacts) {
 
 Push-Location $nuget
 try {
-    Write-Host 'Packing the NuGet package'
+    Start-Step 'Packing the NuGet package'
     dotnet pack Forma.DOMQL.csproj -c Release -nologo -o $artifacts -p:ContinuousIntegrationBuild=true
     if ($LASTEXITCODE -ne 0) {
         throw 'dotnet pack failed.'
@@ -190,11 +232,14 @@ finally {
     Pop-Location
 }
 
-Write-Host 'Packing the npm package'
+Start-Step 'Packing the npm package'
 npm pack $root --pack-destination $artifacts --loglevel=error
 if ($LASTEXITCODE -ne 0) {
     throw 'npm pack failed.'
 }
 
+Start-Step 'Testing the packages'
 $version = [regex]::Match((Get-Content (Join-Path $root 'src' 'Versions.mjs') -Raw), "runtime = '([^']+)'").Groups[1].Value
 & (Join-Path $root 'scripts' 'Test-Packages.ps1') -Directory $artifacts -Version $version
+
+Write-StepTime
