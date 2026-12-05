@@ -1,11 +1,13 @@
 name: CI
 run-name: ${{ inputs.reason }}
 
-# The gate's parts a change reaches, on every push but main's, which promotion fast-forwards to a commit that passed on candidate, and on every pull request, on a clean Linux machine of a fixed release, so a new image never changes a result unasked. A change to the documents alone runs the documents' checks; a change to the library runs the fast gate: the tests, the tests in a real browser, the bundle, the package project's build with no warnings, and the format check. A push to candidate, and a run a person dispatches with its reason, run every part, and candidate's runs the full gate, which packs the packages and verifies them as consumers install them, and keeps them for the release to publish.
+# The gate on the occasions CI runs, on a clean Linux machine of a fixed release, so a new image never changes a result unasked: a push of candidate or of an integration branch, the nightly schedule where dev moved since the gate last passed on it, a dispatch with its reason, and an outside contributor's pull request. A push to dev or to a fix or feature branch runs nothing here, since its gate ran before the push. Each runs the full gate, which packs the packages and verifies them as consumers install them, and candidate's keeps them for the release to publish; an outside contributor's pull request runs the fast gate.
 on:
   push:
-    branches-ignore: [main]
+    branches: [candidate, 'integration/**']
   pull_request:
+  schedule:
+    - cron: '41 3 * * *'
   workflow_dispatch:
     inputs:
       reason:
@@ -17,7 +19,7 @@ permissions:
   contents: read
   actions: read
 
-# A newer run on a ref supersedes the one in progress. The next run counts its change from the newest commit the workflow passed on, so what a cancelled run would have checked is checked there.
+# A newer run on a ref supersedes the one in progress. The nightly run counts dev's change from the commit its last passing run checked, so what a cancelled run would have checked is checked there.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -28,32 +30,45 @@ env:
 
 # Each action is pinned to the commit of the release named in its comment.
 jobs:
-  reach:
-    name: Reach
+  # What the run checks, and which parts: everything, except the nightly run, which checks dev, and only the parts dev's change reaches since the gate last passed on it. A pull request from the repository's own branches runs nothing, its gate having run before its push.
+  plan:
+    name: Plan
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     outputs:
-      parts: ${{ steps.reach.outputs.parts }}
+      commit: ${{ steps.commit.outputs.commit }}
+      documents: ${{ github.event_name == 'schedule' && steps.reach.outputs.parts != '' && fromJSON(steps.reach.outputs.parts).documents && !fromJSON(steps.reach.outputs.parts).library }}
+      library: ${{ github.event_name != 'schedule' || (steps.reach.outputs.parts != '' && fromJSON(steps.reach.outputs.parts).library) }}
     steps:
-      # The history the change is counted through, without the files' contents.
+      # The nightly run checks dev, through the history its change is counted in, without the files' contents.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-          filter: blob:none
+          ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
+          fetch-depth: ${{ github.event_name == 'schedule' && '0' || '1' }}
+          filter: ${{ github.event_name == 'schedule' && 'blob:none' || '' }}
 
-      # Each part's patterns name the files its checks read: the documents' checks the documents and the workflows, and the library's every file its gate builds, tests or checks.
-      - name: Work out what the change reaches
+      - name: Read the commit the run checks
+        id: commit
+        shell: pwsh
+        run: Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "commit=$(git rev-parse HEAD)"
+
+      # The schedule runs main's workflow, so it names the dev commit it checks. Each part's patterns name the files its checks read: the documents' checks the documents and the workflows, and the library's every file its gate builds, tests or checks.
+      - name: Work out what dev's change reaches
         id: reach
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@c9eb2635412fefbd30c34b543bfab461738736c2 # v1.0.0-preview.8
+        if: github.event_name == 'schedule'
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@e4b4950a2c560d5f8fbf28a01db165540280e412 # v1.0.0-preview.9
         with:
           parts: |
             documents: *.md .github/*
             library: src/* tests/* scripts/* nuget/*.props nuget/*.targets nuget/*.csproj nuget/*.slnx nuget/*.json build.ps1 package.json package-lock.json .editorconfig .gitattributes
+          commit: ${{ steps.commit.outputs.commit }}
+          ref: refs/heads/dev
 
-  # The documents' checks: every link a document gives, its examples and the versions it names. The library's unit tests hold them, so they run here only where a change reaches the documents and not the library.
+  # The documents' checks: every link a document gives, its examples and the versions it names. The library's unit tests hold them, so they run alone only where the nightly run's change reaches the documents and not the library.
   documents:
     name: Documents
-    needs: reach
-    if: fromJSON(needs.reach.outputs.parts).documents && !fromJSON(needs.reach.outputs.parts).library
+    needs: plan
+    if: needs.plan.outputs.documents == 'true'
     runs-on: ubuntu-24.04
     # DOMQL's link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag.
     defaults:
@@ -62,6 +77,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.plan.outputs.commit }}
           path: formaui-net.DOMQL
 
       # The tag of the Nexo release DOMQL builds against, the version of Nexo's package the lock installs.
@@ -96,8 +112,8 @@ jobs:
 
   library:
     name: Library
-    needs: reach
-    if: fromJSON(needs.reach.outputs.parts).library
+    needs: plan
+    if: needs.plan.outputs.library == 'true'
     runs-on: ubuntu-24.04
     env:
       CANDIDATE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/candidate' }}
@@ -106,9 +122,10 @@ jobs:
       run:
         working-directory: formaui-net.DOMQL
     steps:
-      # The gated commit alone, since the sources declare every version and nothing reads the history.
+      # The checked commit alone, since the sources declare every version and nothing reads the history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.plan.outputs.commit }}
           path: formaui-net.DOMQL
 
       # The tag of the Nexo release DOMQL builds against, the version of Nexo's package the lock installs.
@@ -149,17 +166,18 @@ jobs:
           npm ci --prefix tests --no-audit --no-fund
           npx --prefix tests playwright install-deps chromium firefox webkit
 
-      - name: Gate
-        if: env.CANDIDATE != 'true'
+      # An outside contributor's pull request runs the fast gate.
+      - name: Fast gate
+        if: github.event_name == 'pull_request'
         shell: pwsh
         run: ./build.ps1 -Browser
 
       - name: Full gate
-        if: env.CANDIDATE == 'true'
+        if: github.event_name != 'pull_request'
         shell: pwsh
         run: ./build.ps1 -Browser -Full
 
-      # The packages the full gate built and verified, under the name the release's checks read them by, kept as long as GitHub allows.
+      # The packages candidate's full gate built and verified, under the name the release's checks read them by, kept as long as GitHub allows.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: env.CANDIDATE == 'true'
         with:
@@ -171,14 +189,14 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  # The run's one status, which the rulesets require. A job its condition skips counts as passed, so the gate passes only where every part the change reaches passed.
+  # The run's one status, which the rulesets require. A job its condition skips counts as passed, so the gate passes only where every job that ran passed. It runs only where the plan did, so a run that checks nothing costs nothing.
   gate:
     name: Gate
-    needs: [reach, documents, library]
-    if: ${{ !cancelled() }}
+    needs: [plan, documents, library]
+    if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Hold the run to its parts' results
+      - name: Hold the run to its jobs' results
         shell: pwsh
         env:
           RESULTS: ${{ toJSON(needs) }}
@@ -193,4 +211,42 @@ jobs:
 
           if ($failed.Count -gt 0) {
               throw "The gate failed: $($failed -join ', ') didn't pass."
+          }
+
+  # Each part the nightly run failed, filed as an issue labeled nightly, or joined to the one open for it, naming the dev commit it checked and the run.
+  issue:
+    name: Issue
+    needs: [plan, documents, library]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - name: File each failure, or join the issue open for it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.plan.outputs.commit }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          $results = $env:RESULTS | ConvertFrom-Json -AsHashtable
+          gh label create nightly --color B60205 --description 'A failure of the nightly run' --force
+
+          foreach ($job in @($results.Keys | Where-Object { $results[$_].result -eq 'failure' } | Sort-Object)) {
+              $title = "The nightly run's $job job fails on dev"
+              $body = "The nightly run failed in its $job job on dev's $env:COMMIT, in $env:RUN."
+              $open = @(gh issue list --label nightly --state open --search "in:title `"$title`"" --json number,title | ConvertFrom-Json | Where-Object { $_.title -ceq $title })
+
+              if ($open.Count -gt 0) {
+                  gh issue comment $open[0].number --body $body
+              }
+              else {
+                  gh issue create --title $title --label nightly --body $body
+              }
+
+              if ($LASTEXITCODE -ne 0) {
+                  throw "Filing the $job job's failure failed."
+              }
           }

@@ -2,7 +2,7 @@
 
 DOMQL is a query language and JavaScript library for the DOM: reading information from the document, keeping it current, responding to events and updating the page's content or state. Its queries are written in Nexo, and DOMQL defines the DOM as Nexo's domain. A query only reads; the document changes only through an execution, a host call a module supplies, which DOMQL carries out once or keeps running. Source ES modules live in `src/`; the build produces one minified bundle, distributed by the `formaui-net.DOMQL` NuGet package.
 
-DOMQL follows [Dev Workflows `v1.0.0-preview.8`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/README.md), whose documents at that tag are its rules: how it versions, branches, commits, verifies, releases and packages its work, and keeps its records. [Contributing](CONTRIBUTING.md#versions-and-releases) states what those rules leave to DOMQL, and this file what is particular to working on it.
+DOMQL follows [Dev Workflows `v1.0.0-preview.9`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md), whose documents at that tag are its rules: how it versions, branches, commits, verifies, releases and packages its work, and keeps its records. [Contributing](CONTRIBUTING.md#versions-and-releases) states what those rules leave to DOMQL, and this file what is particular to working on it.
 
 ## Before making a change
 
@@ -22,8 +22,6 @@ Read the documents that govern the affected contract:
 | `.editorconfig` | Code style; read it before writing C# |
 
 Until 1.0, add no feature: [what 1.0 requires](docs/features-status.md#what-1-0-requires) says what a change may do. Update the specification before changing a contract, the vocabulary, the API or what an operation does, and the design before changing how DOMQL is built. The specification version's history is the [version history](VERSION-HISTORY.md): an entry leads with examples of what changed, run at its version, and its list below them is the reference. Cut a release only as [contributing](CONTRIBUTING.md#cut-a-release) sets out. Each subject has one home: state a rule where it belongs and link to it elsewhere; a rule of the language or its runtime is Nexo's.
-
-Use these sources rather than inventing scope, status or style rules, and keep each change focused on the work requested.
 
 ## Repository structure
 
@@ -107,7 +105,7 @@ Every compiler warning is a build failure. A change's affected set is worked out
 
 ## Documentation and versions
 
-The specification states the contract; the design explains how DOMQL is built to meet it. Avoid duplicating their contracts. Keep documentation examples valid and checked by the parser. The gate checks every link a document gives, to DOMQL's own documents and into Nexo at the pinned release; a link to another of Nexo's commits is one its test names as a record of the past. It holds every link into Dev Workflows, and every action a workflow calls from it, to the release DOMQL follows; a link into FormaUI Versioning, which Dev Workflows was, is a record of the past.
+The specification states the contract; the design explains how DOMQL is built to meet it. Avoid duplicating their contracts. Keep documentation examples valid and checked by the parser. The gate checks every link a document gives, to DOMQL's own documents and into Nexo at the pinned release; a link to another of Nexo's commits is one its test names as a record of the past. It holds every link into Dev Workflows, and every action a workflow calls from it, to the release DOMQL follows, but for a decision or a changelog entry, which links at the release it was made under; a link into FormaUI Versioning, which Dev Workflows was, is a record of the past.
 
 Use these version rules:
 

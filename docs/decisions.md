@@ -1933,3 +1933,17 @@ Each entry is one of three kinds:
 - **Declined:**
   - Running the documents' checks beside the fast gate where a change reaches both. The unit tests hold them, so they would run twice.
   - Publishing through Dev Workflows' `publish-packages`. `release.yml` runs from the tag's commit, so a fault in a publishing step no release has run would wait for the next version to be fixed; DOMQL's own steps publish each package past what its feed holds, npm's under the dist-tag of its stage, as `publish-packages` does.
+
+<a id="d123"></a>
+
+## D123 — DOMQL follows Dev Workflows' preview.9, and CI runs on four occasions
+
+*December 5, 2026*
+
+- **Kind:** Process, approved.
+- **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.9`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md) in place of its `v1.0.0-preview.8` ([D122](#d122)).
+  - **CI runs on four occasions:** a push of `candidate` or of an integration branch, the nightly schedule where `dev` moved since the gate last passed on it, and a dispatch with its reason, each running the full gate; an outside contributor's pull request runs the fast gate. A push to `dev` or to a fix or feature branch runs nothing, its gate having run before the push, and meets `Gate` on `dev` through the admins' bypass.
+  - **The nightly run** checks `dev`, counting its change through `reach` from the commit its last passing run checked, runs only the parts the change reaches, and files each part that fails as an issue labeled `nightly`, or joins the one open for it.
+  - **Links.** A document links into Dev Workflows at the release DOMQL follows, and a record of the past, a decision or a changelog entry, at the release it was made under.
+- **Why:** The owner's call, as in [D122](#d122), and a CI that runs only where nobody ran the gate, which a push's affected set does before it.
+- **Declined:** Building the nightly run's issues from each failing test. A job's failure names its log, which names the tests, so one issue for each part that fails is enough to find them, and a failing test's name would have to be read from each runner's output.

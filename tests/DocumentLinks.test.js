@@ -201,6 +201,9 @@ const DEV_WORKFLOWS_ADDRESS = /https:\/\/github\.com\/AlonSoft-net\/Dev-Workflow
 /** An action of Dev Workflows' a workflow calls, by the commit it pins and the release its comment names. */
 const DEV_WORKFLOWS_ACTION = /uses: AlonSoft-net\/Dev-Workflows\/\S+@(\S+) # (\S+)/g;
 
+/** The records of the past, whose entries link into Dev Workflows at the release each was made under. */
+const RECORDS = new Set(['CHANGELOG.md', join('docs', 'decisions.md')]);
+
 /** A link into FormaUI Versioning's documents, which Dev Workflows' were, by the tag of the release it names. */
 const VERSIONING_ADDRESS = /https:\/\/github\.com\/FormaUI\/Versioning\/blob\/([^/]+)\//g;
 
@@ -221,8 +224,8 @@ describe('the links of DOMQL\'s documents', () => {
         expect(files.filter(file => extname(file) === '.md').flatMap(ownProblemsOf)).toEqual([]);
     });
 
-    it('name one release of Dev Workflows, the one DOMQL follows: a document by its tag, and a workflow by its full commit, with the tag beside it', () => {
-        const tags = files.flatMap(file => [...textOf(file).matchAll(DEV_WORKFLOWS_ADDRESS)].map(([, tag]) => tag));
+    it('name one release of Dev Workflows, the one DOMQL follows, outside the records of the past: a document by its tag, and a workflow by its full commit, with the tag beside it', () => {
+        const tags = files.filter(file => !RECORDS.has(file)).flatMap(file => [...textOf(file).matchAll(DEV_WORKFLOWS_ADDRESS)].map(([, tag]) => tag));
         const actions = readdirSync(resolve(root, '.github/workflows')).flatMap(name => [...textOf(join('.github/workflows', name)).matchAll(DEV_WORKFLOWS_ACTION)].map(([, commit, tag]) => ({ commit, tag })));
         const [tag] = tags;
 

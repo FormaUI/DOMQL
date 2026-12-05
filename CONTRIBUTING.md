@@ -56,7 +56,7 @@ The [Nexo specification](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/s
 
 Keep each change focused, and follow the surrounding code's conventions. Use `.editorconfig` for formatting and style.
 
-A change lands on `dev`, from a branch of its own, `feature/<name>` or `fix/<name>`, as [landing work](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/branches.md#landing-work) sets out; `main` holds the latest release, and advances only by promotion.
+A change lands on `dev`, from a branch of its own, `feature/<name>` or `fix/<name>`, as [landing work](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/branches.md#landing-work) sets out; `main` holds the latest release, and advances only by promotion.
 
 Since DOMQL's beta, two rules hold for a change its callers can notice:
 
@@ -94,9 +94,9 @@ For performance changes, run `npm run bench` from `tests/` for simulated-DOM ben
 
 ## Versions and releases
 
-DOMQL follows [Dev Workflows `v1.0.0-preview.8`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/README.md), the rules it versions, branches, commits, verifies, releases and packages its work by, and keeps its records by. DOMQL states here what those rules leave to a project.
+DOMQL follows [Dev Workflows `v1.0.0-preview.9`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md), the rules it versions, branches, commits, verifies, releases and packages its work by, and keeps its records by. DOMQL states here what those rules leave to a project.
 
-**The public contract,** which the [stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/versions.md#stages)' promises cover:
+**The public contract,** which the [stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/versions.md#stages)' promises cover:
 
 - the [specification](spec/README.md): the DOM's vocabulary, the module that declares it, and DOMQL as the host that carries queries out, one document per subject;
 - the runtime's API, as the specification's [API](spec/api.md) states it and `src/domql.d.ts` declares it.
@@ -113,7 +113,7 @@ The language a query is written in is Nexo's, and its contract is Nexo's.
 
 **The gates.** The fast gate, `./build.ps1 -Browser`, runs the tests, the tests in a real browser, the bundle, the package project's build with no warnings and the format check. The full gate, `./build.ps1 -Browser -Full`, runs it, then packs the npm package, the NuGet package and its symbols into `artifacts/`, checks each holds exactly the files its list in `scripts/packages/` names, and installs each outside the repository from a local feed: the npm package into a Node project, with Nexo's package from npm, which resolves a query and type-checks against its declarations, and the NuGet package into a web application whose published `domql.js` resolves a query. A gate that passes ends by writing each step's time, which CI adds to the job's summary.
 
-**The affected set** of a change is worked out from the paths it changes, as `ci.yml`'s parts are:
+**The affected set** of a change is worked out from the paths it changes, as the nightly run's parts are in `ci.yml`, and it runs before the change is pushed:
 
 - **The documents alone,** Markdown files and the workflows, reach the documents' checks, `npm run test:documents` from `tests/`: every link a document gives, its examples, and the versions it names.
 - **Every other file a check reads** reaches the fast gate: the sources, the tests, the scripts, the package project, `build.ps1`, `package.json` and its lock, `.editorconfig` and `.gitattributes`.
@@ -127,11 +127,11 @@ The language a query is written in is Nexo's, and its contract is Nexo's.
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| `ci.yml` | Every push but `main`'s, every pull request, and a run dispatched by hand, which states its reason | The parts a change reaches, which Dev Workflows' `reach` works out from the newest commit the workflow passed on: the documents' checks where it reaches the documents alone, and the fast gate where it reaches the rest; on a push to `candidate` and a dispatched run, every part, and on `candidate` the full gate, which keeps the packages it verified as its `packages` artifact. Its last job, `Gate`, gives the run's one status, and a newer run on a ref cancels the one in progress |
-| `promotion.yml` | A pull request into `main` | The [promotion check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/releases.md#promotion) |
-| `release.yml` | A `v*` tag's push, in the `release` environment, which only `v*` tags deploy to | The [release check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/releases.md#the-release-check), then the full gate's packages attached to the tag's GitHub release with their digests, and the packages published to nuget.org and npm through trusted publishing |
+| `ci.yml` | The four occasions CI runs on: a push of `candidate` or of an integration branch, `integration/<name>`; the nightly schedule, which checks `dev` where it moved since the gate last passed on it; and a run dispatched by hand, which states its reason. An outside contributor's pull request runs it too, and a push to `dev` or to a fix or feature branch runs nothing, its gate having run before the push | The full gate, and on `candidate` keeps the packages it verified as its `packages` artifact; an outside contributor's pull request runs the fast gate. The nightly run checks only the parts `dev`'s change reaches, which Dev Workflows' `reach` works out from the commit its last passing run checked, the documents' checks alone where the change reaches the documents alone, and files each part that fails as an issue labeled `nightly`, or joins the one open for it. Its last job, `Gate`, gives the run's one status, and a newer run on a ref cancels the one in progress |
+| `promotion.yml` | A pull request into `main` | The [promotion check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/releases.md#promotion) |
+| `release.yml` | A `v*` tag's push, in the `release` environment, which only `v*` tags deploy to | The [release check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/releases.md#the-release-check), then the full gate's packages attached to the tag's GitHub release with their digests, and the packages published to nuget.org and npm through trusted publishing |
 
-`dev` and `main` require `ci.yml`'s `Gate`, and `main` the `Promotion` check too, as the rulesets Dev Workflows defines hold them.
+`dev` and `main` require `ci.yml`'s `Gate`, and `main` the `Promotion` check too, as the rulesets Dev Workflows defines hold them; a push to `dev` meets the requirement through the admins' bypass, its gate having run before it.
 
 **The packages:**
 
@@ -156,25 +156,25 @@ A package of DOMQL's that depends on Nexo's names the lowest Nexo version DOMQL 
 
 ## Cut a release
 
-A release is a candidate that passed its full gate, promoted to `main` and tagged there, as [Dev Workflows' releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/releases.md) set out. Publishing its package is the step after it.
+A release is a candidate that passed its full gate, promoted to `main` and tagged there, as [Dev Workflows' releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/releases.md) set out. Publishing its package is the step after it.
 
-1. **Set the release on `dev`.** Pause merges unrelated to it, as [stabilizing a candidate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/branches.md#stabilizing-a-candidate) sets out. Check that `src/Versions.mjs` declares the release's version and `package.json` the Nexo release it builds against, date the changelog's newest entry by the day of the release, and date the version history's newest entry where it reads *Unreleased*.
+1. **Set the release on `dev`.** Pause merges unrelated to it, as [stabilizing a candidate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/branches.md#stabilizing-a-candidate) sets out. Check that `src/Versions.mjs` declares the release's version and `package.json` the Nexo release it builds against, date the changelog's newest entry by the day of the release, and date the version history's newest entry where it reads *Unreleased*.
 2. **Select the candidate.** Fast-forward `candidate` to `dev`'s tip, `git push origin dev:candidate`. `ci.yml` runs the full gate on it. A fix lands on `dev`, and `candidate` moves to the corrected tip.
 3. **Promote it.** Open a pull request from `candidate` into `main`, which `promotion.yml` checks. Once the check passes, a release signer fast-forwards `main` to it, `git push origin candidate:main`.
 4. **Tag it.** A release signer tags `main`'s commit with an annotated, signed tag, `git tag -s v1.0.0-preview.1 -m "DOMQL 1.0.0-preview.1"`, and pushes it, `git push origin v1.0.0-preview.1`. A pushed tag is never moved or deleted.
 5. **Publish it.** The tag's push runs `release.yml`, which publishes the package. A run that fails runs again for the same tag, and publishes what the feed lacks.
 
-After a release, the next change a caller can notice opens the changelog's next entry, and the next change to DOMQL's contract the version history's, as [advancing a version](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/versions.md#advancing-a-version) sets out.
+After a release, the next change a caller can notice opens the changelog's next entry, and the next change to DOMQL's contract the version history's, as [advancing a version](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/versions.md#advancing-a-version) sets out.
 
 ## Before opening a pull request
 
-Run `./build.ps1` from the repository root. This is the build gate: it runs tests, bundles the library, builds the package without warnings and checks formatting. Include the browser tests when your change affects browser behavior. CI runs what a change reaches, on Linux, for every pull request and every push but `main`'s: the documents' checks where it reaches the documents alone, the gate with browser tests where it reaches the rest, and the full gate on a push to `candidate`.
+Run `./build.ps1` from the repository root. This is the build gate: it runs tests, bundles the library, builds the package without warnings and checks formatting. Include the browser tests when your change affects browser behavior. CI runs the gate with browser tests on Linux for a pull request from outside the repository.
 
 In your pull request, explain the problem, the resulting behavior and how you verified the change. Mention any related issue and any checks you could not run.
 
 ## Commit messages
 
-Write each commit as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, `type(domql): description`, with no attribution trailer.
+Write each commit as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, `type(domql): description`, with no attribution trailer.
 
 ## Report a bug
 
