@@ -2,7 +2,7 @@
 
 DOMQL is a query language and JavaScript library for the DOM: reading information from the document, keeping it current, responding to events and updating the page's content or state. Its queries are written in Nexo, and DOMQL defines the DOM as Nexo's domain. A query only reads; the document changes only through an execution, a host call a module supplies, which DOMQL carries out once or keeps running. Source ES modules live in `src/`; the build produces one minified bundle, distributed by the `formaui-net.DOMQL` NuGet package.
 
-DOMQL follows [FormaUI Versioning `v1.0.0-preview.1`](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/README.md) for its [stages](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#stages), [branches](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/branches.md), [commits](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/commits.md), [releases](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/releases.md) and [packages](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/packages.md); [contributing](CONTRIBUTING.md#versions-and-releases) states what it leaves to DOMQL.
+DOMQL follows [Dev Workflows `v1.0.0-preview.8`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/README.md), whose documents at that tag are its rules: how it versions, branches, commits, verifies, releases and packages its work, and keeps its records. [Contributing](CONTRIBUTING.md#versions-and-releases) states what those rules leave to DOMQL, and this file what is particular to working on it.
 
 ## Before making a change
 
@@ -14,16 +14,16 @@ Read the documents that govern the affected contract:
 | [DOMQL specification](spec/README.md) | DOMQL's module and DOMQL as host: queries, nodes and shadow trees, the built-in vocabulary, evaluation, watching, results, events, executions, and the public API, one document per subject |
 | [Nexo design](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/nexo-design.md) | How Nexo is built: its stages, modules, evaluation and tooling |
 | [DOMQL design](docs/domql-design.md) | How DOMQL is built: its architecture, resolution, sessions, watching, comparing and patching, the C# half, and the decisions not taken |
-| [Status](docs/features-status.md) | What is implemented, the migration to Nexo, the planned capabilities, open decisions and deferred work |
+| [Status](docs/features-status.md) | Where DOMQL stands: what is implemented, the migration to Nexo, the planned capabilities, the remaining work and the backlog, the requests, open decisions and deferred work |
 | [Decisions](docs/decisions.md) | Each decision taken without stopping to ask, with why and what was declined, for review |
 | [Version history](VERSION-HISTORY.md) | Each DOMQL version, newest first, with the features it added, what it changed, what it breaks and how to migrate |
 | [Changelog](CHANGELOG.md) | Each release of the packages, newest first, with the specification and language versions it implements and what changed in the implementation |
 | [Library guide](nuget/README.md) | Using DOMQL by example; it ships in the package, so it links absolutely |
 | `.editorconfig` | Code style; read it before writing C# |
 
-Until 1.0, add no feature: [what 1.0 requires](docs/features-status.md#what-1-0-requires) says what a change may do. Update the specification before changing a contract, the vocabulary, the API or what an operation does, and the design before changing how DOMQL is built. Advance the specification version once per release: the first change to DOMQL's contract after a release opens the next version's entry in the [version history](VERSION-HISTORY.md), and the sources and the specification declare that version in the same commit; each later change before the next release joins that entry. An entry leads with examples of what changed, run at its version, and its list below them is the reference. A break needs guidance on migrating, as the [preview](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#stages) promises. Cut a release only as [contributing](CONTRIBUTING.md#cut-a-release) sets out. List a change a caller can notice in the [changelog](CHANGELOG.md), by its rules. Each subject has one home: state a rule where it belongs and link to it elsewhere; a rule of the language or its runtime is Nexo's. Record a gap between the design and the code in the status overview until it closes, and update a row's status as soon as its work lands.
+Until 1.0, add no feature: [what 1.0 requires](docs/features-status.md#what-1-0-requires) says what a change may do. Update the specification before changing a contract, the vocabulary, the API or what an operation does, and the design before changing how DOMQL is built. The specification version's history is the [version history](VERSION-HISTORY.md): an entry leads with examples of what changed, run at its version, and its list below them is the reference. Cut a release only as [contributing](CONTRIBUTING.md#cut-a-release) sets out. Each subject has one home: state a rule where it belongs and link to it elsewhere; a rule of the language or its runtime is Nexo's.
 
-Use these sources rather than inventing scope, status or style rules.
+Use these sources rather than inventing scope, status or style rules, and keep each change focused on the work requested.
 
 ## Repository structure
 
@@ -87,7 +87,7 @@ Maintain `src/domql.d.ts` by hand. The bundler copies it beside the bundle. Keep
 
 ## Tests and verification
 
-Add or update a test for every source module changed. Test through `domql` and the objects it returns, asserting exact definitions, error kinds and locations. Avoid clock-based waits for work the test controls.
+Add or update a test for every source module changed. Test through `domql` and the objects it returns, asserting exact definitions, error kinds and locations.
 
 Tests mirror `src/` under `tests/`. Layout, geometry and browser-managed state belong in `*.browser.js` files beside the other tests for that code; happy-dom does not calculate layout. Files tests read or compile belong in underscore folders: `tests/_examples/` for README fixtures and their shared document, and `tests/_types/` for the TypeScript caller.
 
@@ -99,31 +99,23 @@ Tests mirror `src/` under `tests/`. Layout, geometry and browser-managed state b
 | `npm run bench` | `tests/` | Benchmarks, outside the gate |
 | `npm run scale` | `tests/` | Chromium workloads timed outside the gate, one file at a time: a watch of 1,000 to 100,000 rows, a drag through owned writes, an edit in a large editor, a behavior's deliveries and owners, and transient measurements beside many observers |
 | `./build.ps1` | Repository root | Tests, bundle, package build and format check |
-| `./build.ps1 -Browser` | Repository root | Gate including browser tests |
-| `./build.ps1 -Browser -Full` | Repository root | The full gate: the gate including browser tests, then the NuGet package packed and verified as consumers install it |
+| `./build.ps1 -Browser` | Repository root | The fast gate: the gate including browser tests |
+| `./build.ps1 -Browser -Full` | Repository root | The full gate: the fast gate, then the npm and NuGet packages packed and verified as consumers install them |
 
 Every compiler warning is a build failure. Keep `*.bench.js` and `*.scale.js` beside the corresponding tests, store baselines in `.sandbox/`, and record a measurement that decides something in the design, beside the decision it settles.
 
 ## Documentation and versions
 
-The specification states the contract; the design explains how DOMQL is built to meet it. Avoid duplicating their contracts. Keep documentation examples valid and checked by the parser. The gate checks every link a document gives, to DOMQL's own documents and into Nexo at the pinned release; a link to another of Nexo's commits is one its test names as a record of the past. Comments and summaries state what a thing is, rather than narrating how or why it was implemented.
+The specification states the contract; the design explains how DOMQL is built to meet it. Avoid duplicating their contracts. Keep documentation examples valid and checked by the parser. The gate checks every link a document gives, to DOMQL's own documents and into Nexo at the pinned release; a link to another of Nexo's commits is one its test names as a record of the past. It holds every link into Dev Workflows, and every action a workflow calls from it, to the release DOMQL follows; a link into FormaUI Versioning, which Dev Workflows was, is a record of the past.
 
 Use these version rules:
 
 - Each version is a literal in `src/Versions.mjs`, its one source, declared and never computed; the numbers may coincide, and neither determines another.
-- Runtime version: `Versions.runtime`, numbered by [FormaUI Versioning's stages](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#stages), `1.0.0-preview.N` from `1.0.0-preview.1`. It is the version due at the next release, and advances once a release is cut, when the next change a caller can notice opens the next entry of the [changelog](CHANGELOG.md). The package project reads it, the bundle carries it, and `domql.info.versions.runtime` reports it, from the sources as from any build. Packing rejects a bundle of another version.
-- Specification version: `Versions.specification`, DOMQL's own, numbered by [the same stages](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#stages), `1.0.0-preview.N` from `1.0.0-preview.1`, advanced at most once per release, for the changes to DOMQL's contract made since the release before it, never following the runtime version. The specification and design titles name the version the specification describes; `domql.info.versions.specification` reports, and the status names, the version the implementation follows, which may trail the titles while the specification moves ahead.
+- Runtime version: `Versions.runtime`, the package version, `1.0.0-preview.N` from `1.0.0-preview.1`. The package project reads it, the bundle carries it, and `domql.info.versions.runtime` reports it, from the sources as from any build. Packing rejects a bundle of another version.
+- Specification version: `Versions.specification`, the version of DOMQL's contract, `1.0.0-preview.N` from `1.0.0-preview.1`, which advances apart from the runtime version. The specification and design titles name the version the specification describes; `domql.info.versions.specification` reports, and the status names, the version the implementation follows, which may trail the titles while the specification moves ahead.
 - Language version: `Versions.language`, which `domql.info.versions.language` reports, is the language specification version the Nexo runtime DOMQL runs on follows, read from `nexo.info.versions.language`, never maintained here.
 - Preserve the version-alignment test, which checks these relationships without requiring the versions to match, and holds the changelog's newest entry and both READMEs to the versions the sources declare.
 
-## Review and Git
-
-Keep changes focused on the requested work. Present each piece for review and iterate until the maintainer considers it complete.
-
-Leave finished changes unstaged. Report what changed, the build gate's result and any checks you could not run. Propose a commit message for the maintainer to use.
-
-Ask for permission before each state-changing Git command, once the work is ready to review. This includes `add`, `commit`, `push`, `reset`, `restore`, `stash` and path-scoped `checkout`.
-
 ## Commit messages
 
-Write each commit as [FormaUI Versioning's commits](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/commits.md) set out, its scope `domql`.
+A commit's scope is `domql`.

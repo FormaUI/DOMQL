@@ -31,6 +31,16 @@ const filesOf = folder =>
         return LINKING.has(extname(entry.name)) ? [path] : [];
     });
 
+/** The text of each file the tests read, by its path from the root, read once for the run, since no file changes while the tests read them. */
+const texts = new Map();
+const textOf = file => {
+    if (!texts.has(file)) {
+        texts.set(file, readFileSync(resolve(root, file), 'utf8'));
+    }
+
+    return texts.get(file);
+};
+
 /** The lines of a text outside its fenced code blocks, each with its number. */
 const proseOf = text => {
     let fenced = false;
@@ -109,7 +119,7 @@ let nexoFiles;
 const nexoFileAt = (ref, path) => {
     const key = `${ref}:${path}`;
 
-    nexoFiles ??= readNexoFiles([...new Set(filesOf('.').flatMap(file => [...readFileSync(resolve(root, file), 'utf8').matchAll(NEXO_LINK)].map(([, linkRef, linkPath]) => `${linkRef}:${linkPath}`)))]);
+    nexoFiles ??= readNexoFiles([...new Set(filesOf('.').flatMap(file => [...textOf(file).matchAll(NEXO_LINK)].map(([, linkRef, linkPath]) => `${linkRef}:${linkPath}`)))]);
 
     return nexoFiles.has(key) ? nexoFiles.get(key) : readNexoFiles([key]).get(key);
 };
@@ -167,7 +177,7 @@ const reportOf = (file, found, problemOf) =>
 
 /** What is wrong with each link into Nexo a file gives, in prose or in code. */
 const nexoProblemsOf = file => {
-    const lines = readFileSync(resolve(root, file), 'utf8').split(/\r?\n/);
+    const lines = textOf(file).split(/\r?\n/);
     const found = lines.flatMap((line, index) => [...line.matchAll(NEXO_LINK)].map(link => ({ number: index + 1, link })));
 
     return reportOf(file, found, ([, ref, path, anchor]) => nexoProblemOf(ref, path, anchor));
@@ -175,7 +185,7 @@ const nexoProblemsOf = file => {
 
 /** What is wrong with each link a Markdown document gives to another of DOMQL's, inline or as a reference's definition, outside its code. */
 const ownProblemsOf = file => {
-    const found = proseOf(readFileSync(resolve(root, file), 'utf8')).flatMap(({ line, number }) =>
+    const found = proseOf(textOf(file)).flatMap(({ line, number }) =>
         [...line.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)|^\[[^\]]+\]:\s*(\S+)/g)]
             .map(([, inline, reference]) => inline ?? reference)
             .filter(target => !/^[a-z]+:/i.test(target))
@@ -185,17 +195,23 @@ const ownProblemsOf = file => {
     return reportOf(file, found, target => ownProblemOf(file, target));
 };
 
-/** A link into FormaUI Versioning's documents, by the tag of the release it names. */
+/** A link into Dev Workflows' documents, by the tag of the release it names. */
+const DEV_WORKFLOWS_ADDRESS = /https:\/\/github\.com\/AlonSoft-net\/Dev-Workflows\/blob\/([^/]+)\//g;
+
+/** An action of Dev Workflows' a workflow calls, by the commit it pins and the release its comment names. */
+const DEV_WORKFLOWS_ACTION = /uses: AlonSoft-net\/Dev-Workflows\/\S+@(\S+) # (\S+)/g;
+
+/** A link into FormaUI Versioning's documents, which Dev Workflows' were, by the tag of the release it names. */
 const VERSIONING_ADDRESS = /https:\/\/github\.com\/FormaUI\/Versioning\/blob\/([^/]+)\//g;
 
-/** An action of FormaUI Versioning's a workflow calls, by the commit it pins and the release its comment names. */
-const VERSIONING_ACTION = /uses: FormaUI\/Versioning\/\S+@(\S+) # (\S+)/g;
+/** The release of FormaUI Versioning DOMQL followed, which a record of the past links to. */
+const VERSIONING_RELEASE = 'v1.0.0-preview.1';
 
 describe('the links of DOMQL\'s documents', () => {
     const files = filesOf('.');
 
     it('reach Nexo at the release DOMQL builds against, or at the commit a record of the past names, each file and anchor there', () => {
-        const linking = files.filter(file => readFileSync(resolve(root, file), 'utf8').includes('https://github.com/FormaUI/Nexo/blob/'));
+        const linking = files.filter(file => textOf(file).includes('https://github.com/FormaUI/Nexo/blob/'));
 
         expect(linking.length).toBeGreaterThan(10);
         expect(linking.flatMap(nexoProblemsOf)).toEqual([]);
@@ -205,16 +221,23 @@ describe('the links of DOMQL\'s documents', () => {
         expect(files.filter(file => extname(file) === '.md').flatMap(ownProblemsOf)).toEqual([]);
     });
 
-    it('name one release of FormaUI Versioning, the one DOMQL follows: a document by its tag, and a workflow by its full commit, with the tag beside it', () => {
-        const read = file => readFileSync(resolve(root, file), 'utf8');
-        const tags = files.flatMap(file => [...read(file).matchAll(VERSIONING_ADDRESS)].map(([, tag]) => tag));
-        const actions = readdirSync(resolve(root, '.github/workflows')).flatMap(name => [...read(join('.github/workflows', name)).matchAll(VERSIONING_ACTION)].map(([, commit, tag]) => ({ commit, tag })));
+    it('name one release of Dev Workflows, the one DOMQL follows: a document by its tag, and a workflow by its full commit, with the tag beside it', () => {
+        const tags = files.flatMap(file => [...textOf(file).matchAll(DEV_WORKFLOWS_ADDRESS)].map(([, tag]) => tag));
+        const actions = readdirSync(resolve(root, '.github/workflows')).flatMap(name => [...textOf(join('.github/workflows', name)).matchAll(DEV_WORKFLOWS_ACTION)].map(([, commit, tag]) => ({ commit, tag })));
         const [tag] = tags;
 
         expect(new Set(tags)).toEqual(new Set([tag]));
         expect(actions.length).toBeGreaterThan(0);
         expect(new Set(actions.map(({ commit }) => commit)).size).toBe(1);
         actions.forEach(action => expect(action).toEqual({ commit: expect.stringMatching(/^[0-9a-f]{40}$/), tag }));
+    });
+
+    it('name FormaUI Versioning only as a record of the past, at the release DOMQL followed, and call none of its actions', () => {
+        const tags = files.flatMap(file => [...textOf(file).matchAll(VERSIONING_ADDRESS)].map(([, tag]) => tag));
+        const calling = readdirSync(resolve(root, '.github/workflows')).filter(name => textOf(join('.github/workflows', name)).includes('uses: FormaUI/Versioning/'));
+
+        expect(new Set(tags)).toEqual(new Set([VERSIONING_RELEASE]));
+        expect(calling).toEqual([]);
     });
 
     it('read a heading\'s anchor as GitHub writes it, a repeated heading\'s numbered', () => {

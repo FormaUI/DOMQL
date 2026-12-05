@@ -1913,3 +1913,18 @@ Each entry is one of three kinds:
   - Waiting for none by default. A watch nothing acts on in order would cost a delivery for each change.
   - `paced`, the name first given, which names the specification's section rather than what a host turns off; and `waitForAck`, which abbreviates the term the specification spells out.
   - A name for the effect, as `ordered`, which would say nothing of the delivery each change costs.
+
+<a id="d122"></a>
+
+## D122 — DOMQL follows Dev Workflows
+
+*December 5, 2026*
+
+- **Kind:** Process, approved.
+- **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.8`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/README.md), which FormaUI Versioning became, in place of Versioning's `v1.0.0-preview.1` ([D106](#d106), [D107](#d107)). [Contributing](../CONTRIBUTING.md#versions-and-releases) states what its rules leave to DOMQL.
+  - **Its rules** are Dev Workflows' documents at the release's tag, and DOMQL's `CLAUDE.md` keeps what is particular to DOMQL. A session commits an approved task's changes once their checks pass, and pushes `dev` once their affected set has, as its [permissions](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/permissions.md) set out, where a session left each change for the maintainer to commit.
+  - **Its actions** are called by the release's commit, with the tag beside it, and a document links into Dev Workflows at the release's tag; the link test holds every one to one release. A link into Versioning is a record of the past, at `v1.0.0-preview.1`.
+  - **Its records** are the decisions, here, and the [features status](features-status.md), which holds its roadmap and its [requests](features-status.md#requests).
+  - **Planned:** the nightly run, a Linux tier on the development machine, and the runs' budgets, each in the [backlog](features-status.md#backlog) with what it needs.
+- **Why:** The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
+- **Declined:** Publishing through Dev Workflows' `publish-packages`. `release.yml` runs from the tag's commit, so a fault in a publishing step no release has run would wait for the next version to be fixed; DOMQL's own steps publish each package past what its feed holds, npm's under the dist-tag of its stage, as `publish-packages` does.

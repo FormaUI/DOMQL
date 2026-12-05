@@ -56,7 +56,7 @@ The [Nexo specification](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/s
 
 Keep each change focused, and follow the surrounding code's conventions. Use `.editorconfig` for formatting and style.
 
-A change lands on `dev`, from a branch of its own, `feature/<name>` or `fix/<name>`, as [landing work](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/branches.md#landing-work) sets out; `main` holds the latest release, and advances only by promotion.
+A change lands on `dev`, from a branch of its own, `feature/<name>` or `fix/<name>`, as [landing work](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/branches.md#landing-work) sets out; `main` holds the latest release, and advances only by promotion.
 
 Since DOMQL's beta, two rules hold for a change its callers can notice:
 
@@ -94,9 +94,9 @@ For performance changes, run `npm run bench` from `tests/` for simulated-DOM ben
 
 ## Versions and releases
 
-DOMQL follows [FormaUI Versioning `v1.0.0-preview.1`](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/README.md), the rules every FormaUI project versions, branches, commits, releases and packages by. DOMQL states here what those rules leave to a project.
+DOMQL follows [Dev Workflows `v1.0.0-preview.8`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/README.md), the rules it versions, branches, commits, verifies, releases and packages its work by, and keeps its records by. DOMQL states here what those rules leave to a project.
 
-**The public contract,** which the [stages](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#stages)' promises cover:
+**The public contract,** which the [stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/versions.md#stages)' promises cover:
 
 - the [specification](spec/README.md): the DOM's vocabulary, the module that declares it, and DOMQL as the host that carries queries out, one document per subject;
 - the runtime's API, as the specification's [API](spec/api.md) states it and `src/domql.d.ts` declares it.
@@ -113,15 +113,19 @@ The language a query is written in is Nexo's, and its contract is Nexo's.
 
 **The gates.** The fast gate, `./build.ps1 -Browser`, runs the tests, the tests in a real browser, the bundle, the package project's build with no warnings and the format check. The full gate, `./build.ps1 -Browser -Full`, runs it, then packs the npm package, the NuGet package and its symbols into `artifacts/`, checks each holds exactly the files its list in `scripts/packages/` names, and installs each outside the repository from a local feed: the npm package into a Node project, with Nexo's package from npm, which resolves a query and type-checks against its declarations, and the NuGet package into a web application whose published `domql.js` resolves a query.
 
+**The platforms.** DOMQL is developed on Windows and checked on Linux, ubuntu-24.04, in CI, each with Node 24, the .NET SDK `nuget/global.json` pins, and the browsers Playwright installs: Chromium for the browser tests, and Chromium, Firefox and WebKit for the tests of what engines decide differently. Windows' tier is the gate on the development machine, and Linux's is CI's; a Linux tier on the development machine is [planned](docs/features-status.md#backlog).
+
+**What its runs take,** each gate's disk and memory, is [planned](docs/features-status.md#backlog).
+
 **The workflows:**
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | `ci.yml` | Every push but `main`'s, and every pull request | The fast gate, and on a push to `candidate` the full gate, which keeps the packages it verified as its `packages` artifact |
-| `promotion.yml` | A pull request into `main` | The [promotion check](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/releases.md#promotion) |
-| `release.yml` | A `v*` tag's push, in the `release` environment, which only `v*` tags deploy to | The [release check](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/releases.md#the-release-check), then the full gate's packages attached to the tag's GitHub release with their digests, and the packages published to nuget.org and npm through trusted publishing |
+| `promotion.yml` | A pull request into `main` | The [promotion check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/releases.md#promotion) |
+| `release.yml` | A `v*` tag's push, in the `release` environment, which only `v*` tags deploy to | The [release check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/releases.md#the-release-check), then the full gate's packages attached to the tag's GitHub release with their digests, and the packages published to nuget.org and npm through trusted publishing |
 
-`dev` and `main` require `ci.yml`'s `Gate`, and `main` the `Promotion` check too.
+`dev` and `main` require `ci.yml`'s `Gate`, and `main` the `Promotion` check too, as the rulesets Dev Workflows defines hold them.
 
 **The packages:**
 
@@ -132,21 +136,29 @@ The language a query is written in is Nexo's, and its contract is Nexo's.
 
 A package of DOMQL's that depends on Nexo's names the lowest Nexo version DOMQL works with, as `package.json` does.
 
-The [changelog](CHANGELOG.md) records each release, and the [version history](VERSION-HISTORY.md) each specification version, by their own rules.
+**The records,** each committed here:
+
+| Record | Where DOMQL keeps it |
+| --- | --- |
+| Each release | The [changelog](CHANGELOG.md), by its own rules |
+| Each specification version | The [version history](VERSION-HISTORY.md), by its own rules |
+| Its decisions | The [decisions](docs/decisions.md) |
+| Where it stands, and its roadmap | The [features status](docs/features-status.md): its remaining work, what 1.0 requires, and its backlog |
+| Its requests, filed with another project or answered for one | The features status's [requests](docs/features-status.md#requests) |
 
 <a id="cut-a-release"></a>
 
 ## Cut a release
 
-A release is a candidate that passed its full gate, promoted to `main` and tagged there, as [FormaUI Versioning's releases](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/releases.md) set out. Publishing its package is the step after it.
+A release is a candidate that passed its full gate, promoted to `main` and tagged there, as [Dev Workflows' releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/releases.md) set out. Publishing its package is the step after it.
 
-1. **Set the release on `dev`.** Pause merges unrelated to it, as [stabilizing a candidate](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/branches.md#stabilizing-a-candidate) sets out. Check that `src/Versions.mjs` declares the release's version and `package.json` the Nexo release it builds against, date the changelog's newest entry by the day of the release, and date the version history's newest entry where it reads *Unreleased*.
+1. **Set the release on `dev`.** Pause merges unrelated to it, as [stabilizing a candidate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/branches.md#stabilizing-a-candidate) sets out. Check that `src/Versions.mjs` declares the release's version and `package.json` the Nexo release it builds against, date the changelog's newest entry by the day of the release, and date the version history's newest entry where it reads *Unreleased*.
 2. **Select the candidate.** Fast-forward `candidate` to `dev`'s tip, `git push origin dev:candidate`. `ci.yml` runs the full gate on it. A fix lands on `dev`, and `candidate` moves to the corrected tip.
 3. **Promote it.** Open a pull request from `candidate` into `main`, which `promotion.yml` checks. Once the check passes, a release signer fast-forwards `main` to it, `git push origin candidate:main`.
 4. **Tag it.** A release signer tags `main`'s commit with an annotated, signed tag, `git tag -s v1.0.0-preview.1 -m "DOMQL 1.0.0-preview.1"`, and pushes it, `git push origin v1.0.0-preview.1`. A pushed tag is never moved or deleted.
 5. **Publish it.** The tag's push runs `release.yml`, which publishes the package. A run that fails runs again for the same tag, and publishes what the feed lacks.
 
-After a release, the next change a caller can notice opens the changelog's next entry, and the next change to DOMQL's contract the version history's, as [advancing a version](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/versions.md#advancing-a-version) sets out.
+After a release, the next change a caller can notice opens the changelog's next entry, and the next change to DOMQL's contract the version history's, as [advancing a version](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/versions.md#advancing-a-version) sets out.
 
 ## Before opening a pull request
 
@@ -156,7 +168,7 @@ In your pull request, explain the problem, the resulting behavior and how you ve
 
 ## Commit messages
 
-Write each commit as [FormaUI Versioning's commits](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, `type(domql): description`, with no attribution trailer.
+Write each commit as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, `type(domql): description`, with no attribution trailer.
 
 ## Report a bug
 

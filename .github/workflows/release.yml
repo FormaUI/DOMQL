@@ -1,6 +1,6 @@
 name: Release
 
-# A release tag's push: the release check of the FormaUI Versioning release DOMQL follows, then the packages candidate's full gate built, attached to the tag's GitHub release with their digests, and published from there to nuget.org and npm through trusted publishing. A run that fails runs again for the same tag, publishing what each feed lacks.
+# A release tag's push: the release check of the Dev Workflows release DOMQL follows, then the packages candidate's full gate built, attached to the tag's GitHub release with their digests, and published from there to nuget.org and npm through trusted publishing. A run that fails runs again for the same tag, publishing what each feed lacks.
 on:
   push:
     tags: ['v*']
@@ -28,7 +28,7 @@ jobs:
 
       # The runtime version src/Versions.mjs declares, which the package carries.
       - id: check
-        uses: FormaUI/Versioning/actions/release-check@68ff74cadbe94084384d29be93466713fd989b53 # v1.0.0-preview.1
+        uses: AlonSoft-net/Dev-Workflows/actions/release-check@c9eb2635412fefbd30c34b543bfab461738736c2 # v1.0.0-preview.8
         with:
           gate-workflow: ci.yml
           version-command: >-
@@ -36,7 +36,7 @@ jobs:
           packages-artifact: packages
 
       - id: packages
-        uses: FormaUI/Versioning/actions/release-packages@68ff74cadbe94084384d29be93466713fd989b53 # v1.0.0-preview.1
+        uses: AlonSoft-net/Dev-Workflows/actions/release-packages@c9eb2635412fefbd30c34b543bfab461738736c2 # v1.0.0-preview.8
         with:
           gate-run-id: ${{ steps.check.outputs.gate-run-id }}
           packages-artifact: packages
