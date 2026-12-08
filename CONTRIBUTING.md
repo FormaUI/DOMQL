@@ -115,9 +115,9 @@ The language a query is written in is Nexo's, and its contract is Nexo's.
 
 **The affected set** of a change is worked out from the paths it changes, as the nightly run's parts are in `ci.yml`, and it runs before the change is pushed:
 
-- **The documents alone,** Markdown files and the workflows, reach the documents' checks, `npm run test:documents` from `tests/`: every link a document gives, its examples, and the versions it names.
+- **The documents alone,** Markdown files other than the READMEs the packages carry, and the workflows, reach the documents' checks, `npm run test:documents` from `tests/`: every link a document gives, its examples, and the versions it names.
 - **Every other file a check reads** reaches the fast gate: the sources, the tests, the scripts, the package project, `build.ps1`, `package.json` and its lock, `.editorconfig` and `.gitattributes`.
-- **What every check rests on, and what the packages hold,** reach the full gate: `build.ps1`, `package.json` and its lock, the package project, `scripts/bundle.mjs`, and `scripts/packages/` and `scripts/Test-Packages.ps1`, which verify the packages.
+- **What every check rests on, and what the packages hold,** reach the full gate: `build.ps1`, `package.json` and its lock, the package project, `scripts/bundle.mjs`, `scripts/packages/` and `scripts/Test-Packages.ps1`, which verify the packages, and the files the packages carry beside the code: `README.md`, `nuget/README.md`, `LICENSE` and `NOTICE`.
 
 **The platforms.** DOMQL is developed on Windows and checked on Linux, ubuntu-24.04, in CI, each with Node 24, the .NET SDK `nuget/global.json` pins, and the browsers Playwright installs: Chromium for the browser tests, and Chromium, Firefox and WebKit for the tests of what engines decide differently. Windows' tier is the gate on the development machine, and Linux's is CI's; a Linux tier on the development machine is [planned](docs/features-status.md#backlog).
 
