@@ -1,10 +1,10 @@
 name: CI
 run-name: ${{ inputs.reason }}
 
-# The gate on the occasions CI runs, on a clean Linux machine of a fixed release, so a new image never changes a result unasked: a push of candidate or of an integration branch, the nightly schedule where dev moved since the gate last passed on it, a dispatch with its reason, and an outside contributor's pull request. A push to dev or to a fix or feature branch runs nothing here, since its gate ran before the push. Each runs the full gate, which packs the packages and verifies them as consumers install them, and candidate's keeps them for the release to publish; an outside contributor's pull request runs the fast gate.
+# The gate on the occasions CI runs, on a clean Linux machine of a fixed release, so a new image never changes a result unasked: a push of candidate, of an integration branch or of a long-term line's branch, the nightly schedule where dev moved since the gate last passed on it, a dispatch with its reason, and an outside contributor's pull request. A push to dev or to a fix or feature branch runs nothing here, since its gate ran before the push. Each runs the full gate, which packs the packages and verifies them as consumers install them, and the run of a push to candidate or to a long-term line's branch keeps them for the release to publish; an outside contributor's pull request runs the fast gate.
 on:
   push:
-    branches: [candidate, 'integration/**']
+    branches: [candidate, 'integration/**', 'release/**']
   pull_request:
   schedule:
     - cron: '41 3 * * *'
@@ -19,9 +19,9 @@ permissions:
   contents: read
   actions: read
 
-# A newer run on a ref supersedes the one in progress. The nightly run counts dev's change from the commit its last passing run checked, so what a cancelled run would have checked is checked there.
+# A newer run on a ref supersedes the one in progress. The scheduled run checks dev from main's workflow, so it has a group of its own, and only the next scheduled run supersedes it. It counts dev's change from the commit its last passing run checked, so what a cancelled run would have checked is checked there.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
   cancel-in-progress: true
 
 # Where Playwright keeps the browsers it installs, so the run can cache them.
@@ -56,7 +56,7 @@ jobs:
       - name: Work out what dev's change reaches
         id: reach
         if: github.event_name == 'schedule'
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@e4b4950a2c560d5f8fbf28a01db165540280e412 # v1.0.0-preview.9
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@bab33842ae1494910fcda0d6a057ef99475abaa0 # v1.0.0-preview.11
         with:
           parts: |
             documents: *.md .github/*
@@ -116,7 +116,7 @@ jobs:
     if: needs.plan.outputs.library == 'true'
     runs-on: ubuntu-24.04
     env:
-      CANDIDATE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/candidate' }}
+      KEEPS_PACKAGES: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) }}
     # DOMQL builds against Nexo's npm package, and its link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag.
     defaults:
       run:
@@ -177,9 +177,9 @@ jobs:
         shell: pwsh
         run: ./build.ps1 -Browser -Full
 
-      # The packages candidate's full gate built and verified, under the name the release's checks read them by, kept as long as GitHub allows.
+      # The packages the full gate of candidate or of a long-term line's branch built and verified, under the name the release's checks read them by, kept as long as GitHub allows.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.CANDIDATE == 'true'
+        if: env.KEEPS_PACKAGES == 'true'
         with:
           name: packages
           path: |
@@ -213,7 +213,7 @@ jobs:
               throw "The gate failed: $($failed -join ', ') didn't pass."
           }
 
-  # Each part the nightly run failed, filed as an issue labeled nightly, or joined to the one open for it, naming the dev commit it checked and the run.
+  # Each part the nightly run failed, filed as an issue labeled nightly, or added to the one open for it, naming the dev commit it checked and the run, through Dev Workflows' nightly-issues.
   issue:
     name: Issue
     needs: [plan, documents, library]
@@ -222,31 +222,7 @@ jobs:
     permissions:
       issues: write
     steps:
-      - name: File each failure, or join the issue open for it
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          COMMIT: ${{ needs.plan.outputs.commit }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          RESULTS: ${{ toJSON(needs) }}
-        run: |
-          $results = $env:RESULTS | ConvertFrom-Json -AsHashtable
-          gh label create nightly --color B60205 --description 'A failure of the nightly run' --force
-
-          foreach ($job in @($results.Keys | Where-Object { $results[$_].result -eq 'failure' } | Sort-Object)) {
-              $title = "The nightly run's $job job fails on dev"
-              $body = "The nightly run failed in its $job job on dev's $env:COMMIT, in $env:RUN."
-              $open = @(gh issue list --label nightly --state open --search "in:title `"$title`"" --json number,title | ConvertFrom-Json | Where-Object { $_.title -ceq $title })
-
-              if ($open.Count -gt 0) {
-                  gh issue comment $open[0].number --body $body
-              }
-              else {
-                  gh issue create --title $title --label nightly --body $body
-              }
-
-              if ($LASTEXITCODE -ne 0) {
-                  throw "Filing the $job job's failure failed."
-              }
-          }
+      - uses: AlonSoft-net/Dev-Workflows/actions/nightly-issues@bab33842ae1494910fcda0d6a057ef99475abaa0 # v1.0.0-preview.11
+        with:
+          results: ${{ toJSON(needs) }}
+          commit: ${{ needs.plan.outputs.commit }}

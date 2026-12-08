@@ -2,7 +2,7 @@
 
 DOMQL is a query language and JavaScript library for the DOM: reading information from the document, keeping it current, responding to events and updating the page's content or state. Its queries are written in Nexo, and DOMQL defines the DOM as Nexo's domain. A query only reads; the document changes only through an execution, a host call a module supplies, which DOMQL carries out once or keeps running. Source ES modules live in `src/`; the build produces one minified bundle, distributed by the `formaui-net.DOMQL` NuGet package.
 
-DOMQL follows [Dev Workflows `v1.0.0-preview.9`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md), whose documents at that tag are its rules: how it versions, branches, commits, verifies, releases and packages its work, and keeps its records. [Contributing](CONTRIBUTING.md#versions-and-releases) states what those rules leave to DOMQL, and this file what is particular to working on it.
+DOMQL follows [Dev Workflows `v1.0.0-preview.11`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.11/README.md), whose documents at that tag are its rules: how it versions, branches, commits, verifies, releases and packages its work, and keeps its records. [Contributing](CONTRIBUTING.md#versions-and-releases) states what those rules leave to DOMQL, and this file what is particular to working on it.
 
 ## Before making a change
 
@@ -58,8 +58,7 @@ Pass the window and document into DOM code; do not read globals there. Importing
 - Keep a module's registration separate from the instances it creates, as defined in the design.
 - Use native modern browser APIs in `src/`, with no external runtime libraries or polyfills. Scripts are ES modules.
 - Keep DOMQL independent of its consumers. Source code and documentation must not describe it as serving Forma, a component framework, Blazor or a consumer's watcher or engine. Mention FormaUI as publisher and Forma as a companion product only in package metadata and README introductions.
-- Report failures at their origin as a `NexoError` with its code and a location: a condition of DOMQL's own takes a `DOMQL` code, catalogued in [errors](spec/errors.md). Never swallow a rejection.
-- State each cache's validity and release conditions. Measure the work it saves.
+- Report a failure as a `NexoError` with its code and a location: a condition of DOMQL's own takes a `DOMQL` code, catalogued in [errors](spec/errors.md).
 
 ### Names and types
 
