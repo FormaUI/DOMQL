@@ -106,7 +106,7 @@ if ($Clean) {
 
 # Nexo as DOMQL builds against it: the npm package the lock installs, or, with NEXO_SOURCE set, a link in its place to that checkout's working tree. An installation that is neither is made again.
 Start-Step "Checking Nexo's installation"
-$installed =Get-Item -LiteralPath $nexoInstalled -Force -ErrorAction SilentlyContinue
+$installed = Get-Item -LiteralPath $nexoInstalled -Force -ErrorAction SilentlyContinue
 # A link's target is relative on Linux and macOS and absolute on Windows, so it resolves against the link's own folder.
 $linkedToSource = $env:NEXO_SOURCE -and $installed -and $installed.LinkType -and ([System.IO.Path]::GetFullPath($installed.Target, (Split-Path $installed.FullName -Parent)) -eq [System.IO.Path]::GetFullPath($nexoCheckout))
 $installedRelease = $installed -and -not $installed.LinkType -and ((Get-Content (Join-Path $nexoInstalled 'package.json') -Raw | ConvertFrom-Json).version -eq $nexoRelease)
