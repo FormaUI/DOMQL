@@ -32,7 +32,7 @@ const filesOf = folder =>
         return LINKING.has(extname(entry.name)) ? [path] : [];
     });
 
-/** The text of each file the tests read, by its path from the root, read once for the run, since no file changes while the tests read them. */
+/** The text of each file the tests read, by its path from the root, read once and held until the run ends, since no file changes while the tests read them. */
 const texts = new Map();
 const textOf = file => {
     if (!texts.has(file)) {
