@@ -105,7 +105,8 @@ if ($Clean) {
 }
 
 # Nexo as DOMQL builds against it: the npm package the lock installs, or, with NEXO_SOURCE set, a link in its place to that checkout's working tree. An installation that is neither is made again.
-$installed = Get-Item -LiteralPath $nexoInstalled -Force -ErrorAction SilentlyContinue
+Start-Step "Checking Nexo's installation"
+$installed =Get-Item -LiteralPath $nexoInstalled -Force -ErrorAction SilentlyContinue
 # A link's target is relative on Linux and macOS and absolute on Windows, so it resolves against the link's own folder.
 $linkedToSource = $env:NEXO_SOURCE -and $installed -and $installed.LinkType -and ([System.IO.Path]::GetFullPath($installed.Target, (Split-Path $installed.FullName -Parent)) -eq [System.IO.Path]::GetFullPath($nexoCheckout))
 $installedRelease = $installed -and -not $installed.LinkType -and ((Get-Content (Join-Path $nexoInstalled 'package.json') -Raw | ConvertFrom-Json).version -eq $nexoRelease)
@@ -132,6 +133,7 @@ foreach ($folder in $root, $tests) {
     }
 }
 
+Start-Step "Preparing Nexo's checkout"
 if ($env:NEXO_SOURCE -and -not $linkedToSource) {
     Remove-Item -LiteralPath $nexoInstalled -Recurse -Force
     $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
@@ -216,13 +218,13 @@ if (-not $Full) {
 }
 
 # The packages a release publishes: packed afresh, the NuGet package by a build that records its source as a release's does.
+Start-Step 'Packing the NuGet package'
 if (Test-Path $artifacts) {
     Remove-Item $artifacts -Recurse -Force
 }
 
 Push-Location $nuget
 try {
-    Start-Step 'Packing the NuGet package'
     dotnet pack Forma.DOMQL.csproj -c Release -nologo -o $artifacts -p:ContinuousIntegrationBuild=true
     if ($LASTEXITCODE -ne 0) {
         throw 'dotnet pack failed.'
