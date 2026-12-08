@@ -298,6 +298,8 @@ Nexo's packages are published from its `1.0.0-preview.1`, as its [release](https
 
 **From 1.0,** DOMQL takes up the monthly release and, once a year, a long-term release on a branch of its own, `release/X.Y`, as Dev Workflows' [kinds of release](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.11/docs/versions.md#kinds-of-release) set out. A push to such a branch runs the full gate and keeps the packages, as `candidate`'s does.
 
+**The nightly run starts with the next release.** GitHub runs a schedule from the default branch's workflow alone, and `main`'s `ci.yml`, at `1.0.0-preview.5`, has no schedule. Until a release brings `dev`'s `ci.yml` to `main`, a run dispatched on `dev` checks it.
+
 ### Preview
 
 **Done.** DOMQL entered the beta at `1.0.0-beta.1`, as [D75](decisions.md#d75) records, and its first release, `1.0.0-preview.1`, leaves it for the preview, the stage [Dev Workflows](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.11/docs/versions.md#stages) names for a contract that may still change, with the same promise, as [D106](decisions.md#d106) records:
