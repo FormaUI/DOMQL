@@ -27,7 +27,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
 
       # The runtime version src/Versions.mjs declares, which the package carries.
-      - uses: AlonSoft-net/Dev-Workflows/actions/promotion-check@bab33842ae1494910fcda0d6a057ef99475abaa0 # v1.0.0-preview.11
+      - uses: AlonSoft-net/Dev-Workflows/actions/promotion-check@4b9da21e715a67c8d23d0893dee1078b33a87071 # v1.0.0-preview.12
         with:
           gate-workflow: ci.yml
           version-command: >-

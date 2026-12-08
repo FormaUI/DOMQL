@@ -1965,3 +1965,13 @@ Each entry is one of three kinds:
 - **Declined:**
   - Publishing daily builds before `1.0.0`, which the release allows. DOMQL's consumers take its previews, released when a change is ready, and a daily build would add a feed nobody installs from.
   - Dev Workflows' `documents` check in place of DOMQL's link test. The link test runs among the unit tests. It checks the links into Nexo at its pinned release, and holds every link into Dev Workflows and every pin to the one release DOMQL follows, which the shared check doesn't.
+
+<a id="d125"></a>
+
+## D125 — DOMQL takes Dev Workflows' preview.12
+
+*December 8, 2026*
+
+- **Kind:** Process, approved.
+- **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.12`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.12/README.md) in place of its `v1.0.0-preview.11` ([D124](#d124)). The release changes only the tooling's `Start-VisibleRun`, which writes the command's own exit code, so a failed run held in a run slot reads as failed. Nothing in DOMQL migrates.
+- **Why:** The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
