@@ -27,6 +27,8 @@ concurrency:
 # Where Playwright keeps the browsers it installs, so the run can cache them.
 env:
   PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright
+  # The Dev Workflows checkout the documents' check reads the release's commit from.
+  DEV_WORKFLOWS_SOURCE: ${{ github.workspace }}/dev-workflows
 
 # Each action is pinned to the commit of the release named in its comment.
 jobs:
@@ -93,6 +95,18 @@ jobs:
           path: formaui-net.Nexo
           fetch-depth: 0
 
+      # The tag of the Dev Workflows release DOMQL follows, which CLAUDE.md names.
+      - name: Read the Dev Workflows release
+        id: dev-workflows
+        run: echo "tag=$(grep -oP 'AlonSoft-net/Dev-Workflows/blob/\K[^/]+' CLAUDE.md | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      # Dev Workflows at that release, whose tag names the commit the workflows pin its actions to, which the documents' check reads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AlonSoft-net/Dev-Workflows
+          ref: ${{ steps.dev-workflows.outputs.tag }}
+          path: dev-workflows
+
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -140,6 +154,18 @@ jobs:
           ref: ${{ steps.nexo.outputs.tag }}
           path: formaui-net.Nexo
           fetch-depth: 0
+
+      # The tag of the Dev Workflows release DOMQL follows, which CLAUDE.md names.
+      - name: Read the Dev Workflows release
+        id: dev-workflows
+        run: echo "tag=$(grep -oP 'AlonSoft-net/Dev-Workflows/blob/\K[^/]+' CLAUDE.md | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      # Dev Workflows at that release, whose tag names the commit the workflows pin its actions to, which the documents' check reads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AlonSoft-net/Dev-Workflows
+          ref: ${{ steps.dev-workflows.outputs.tag }}
+          path: dev-workflows
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

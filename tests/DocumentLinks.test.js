@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
@@ -204,6 +205,17 @@ const DEV_WORKFLOWS_ACTION = /uses: AlonSoft-net\/Dev-Workflows\/\S+@(\S+) # (\S
 /** The records of the past, whose entries link into Dev Workflows at the release each was made under. */
 const RECORDS = new Set(['CHANGELOG.md', join('docs', 'decisions.md')]);
 
+/** The commit a Dev Workflows release's tag names, read from the history of a checkout at that release: the one `DEV_WORKFLOWS_SOURCE` names, or the one the tooling installs, `~/.dev-workflows/<tag>`. */
+const devWorkflowsCommitOf = tag => {
+    const checkout = process.env.DEV_WORKFLOWS_SOURCE ? resolve(process.env.DEV_WORKFLOWS_SOURCE) : join(homedir(), '.dev-workflows', tag);
+
+    try {
+        return execFileSync('git', ['-C', checkout, 'rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch (error) {
+        throw new Error(`Dev Workflows' ${tag} isn't a tag of ${checkout}, the checkout DEV_WORKFLOWS_SOURCE names or the tooling installs for that release`, { cause: error });
+    }
+};
+
 /** A link into FormaUI Versioning's documents, which Dev Workflows' were, by the tag of the release it names. */
 const VERSIONING_ADDRESS = /https:\/\/github\.com\/FormaUI\/Versioning\/blob\/([^/]+)\//g;
 
@@ -224,15 +236,17 @@ describe('the links of DOMQL\'s documents', () => {
         expect(files.filter(file => extname(file) === '.md').flatMap(ownProblemsOf)).toEqual([]);
     });
 
-    it('name one release of Dev Workflows, the one DOMQL follows, outside the records of the past: a document by its tag, and a workflow by its full commit, with the tag beside it', () => {
+    it('name one release of Dev Workflows, the one DOMQL follows, outside the records of the past: a document by its tag, and a workflow by the commit its tag names, with the tag beside it', () => {
         const tags = files.filter(file => !RECORDS.has(file)).flatMap(file => [...textOf(file).matchAll(DEV_WORKFLOWS_ADDRESS)].map(([, tag]) => tag));
         const actions = readdirSync(resolve(root, '.github/workflows')).flatMap(name => [...textOf(join('.github/workflows', name)).matchAll(DEV_WORKFLOWS_ACTION)].map(([, commit, tag]) => ({ commit, tag })));
         const [tag] = tags;
 
         expect(new Set(tags)).toEqual(new Set([tag]));
         expect(actions.length).toBeGreaterThan(0);
-        expect(new Set(actions.map(({ commit }) => commit)).size).toBe(1);
-        actions.forEach(action => expect(action).toEqual({ commit: expect.stringMatching(/^[0-9a-f]{40}$/), tag }));
+
+        const commit = devWorkflowsCommitOf(tag);
+
+        actions.forEach(action => expect(action).toEqual({ commit, tag }));
     });
 
     it('name FormaUI Versioning only as a record of the past, at the release DOMQL followed, and call none of its actions', () => {

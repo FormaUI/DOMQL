@@ -20,6 +20,12 @@ DOMQL is written in [Nexo](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4
 git clone https://github.com/FormaUI/Nexo.git formaui-net.Nexo
 ```
 
+The link test also reads the commit the workflows pin Dev Workflows' actions to from a checkout of [Dev Workflows](https://github.com/AlonSoft-net/Dev-Workflows) at the release DOMQL follows, `<tag>` as `CLAUDE.md` names it: the one `DEV_WORKFLOWS_SOURCE` names, or the one its tooling installs, `~/.dev-workflows/<tag>`, which this makes:
+
+```sh
+git clone --branch <tag> https://github.com/AlonSoft-net/Dev-Workflows.git ~/.dev-workflows/<tag>
+```
+
 After cloning the repositories, run the build, which installs the dependencies, Nexo's package among them, and runs the unit tests:
 
 ```sh

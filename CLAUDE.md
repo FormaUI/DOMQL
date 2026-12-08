@@ -104,7 +104,7 @@ Every compiler warning is a build failure. A change's affected set is worked out
 
 ## Documentation and versions
 
-The specification states the contract; the design explains how DOMQL is built to meet it. Avoid duplicating their contracts. Keep documentation examples valid and checked by the parser. The gate checks every link a document gives, to DOMQL's own documents and into Nexo at the pinned release; a link to another of Nexo's commits is one its test names as a record of the past. It holds every link into Dev Workflows, and every action a workflow calls from it, to the release DOMQL follows, but for a decision or a changelog entry, which links at the release it was made under; a link into FormaUI Versioning, which Dev Workflows was, is a record of the past.
+The specification states the contract; the design explains how DOMQL is built to meet it. Avoid duplicating their contracts. Keep documentation examples valid and checked by the parser. The gate checks every link a document gives, to DOMQL's own documents and into Nexo at the pinned release; a link to another of Nexo's commits is one its test names as a record of the past. It holds every link into Dev Workflows to the release DOMQL follows, but for a decision or a changelog entry, which links at the release it was made under, and every action a workflow calls from it to the commit that release's tag names; a link into FormaUI Versioning, which Dev Workflows was, is a record of the past.
 
 Use these version rules:
 
