@@ -210,9 +210,9 @@ const devWorkflowsCommitOf = tag => {
     const checkout = process.env.DEV_WORKFLOWS_SOURCE ? resolve(process.env.DEV_WORKFLOWS_SOURCE) : join(homedir(), '.dev-workflows', tag);
 
     try {
-        return execFileSync('git', ['-C', checkout, 'rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        return execFileSync('git', ['-C', checkout, 'rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     } catch (error) {
-        throw new Error(`Dev Workflows' ${tag} isn't a tag of ${checkout}, the checkout DEV_WORKFLOWS_SOURCE names or the tooling installs for that release`, { cause: error });
+        throw new Error(`Dev Workflows' ${tag} can't be read from ${checkout}, the checkout DEV_WORKFLOWS_SOURCE names or the tooling installs for that release: ${error.stderr?.trim() || 'it holds no such tag'}`, { cause: error });
     }
 };
 

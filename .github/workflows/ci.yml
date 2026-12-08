@@ -72,7 +72,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.documents == 'true'
     runs-on: ubuntu-24.04
-    # DOMQL's link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag.
+    # DOMQL's link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag. It reads the commit the workflows pin Dev Workflows' actions to from a Dev Workflows checkout at the release DOMQL follows, the job's third.
     defaults:
       run:
         working-directory: formaui-net.DOMQL
@@ -98,7 +98,13 @@ jobs:
       # The tag of the Dev Workflows release DOMQL follows, which CLAUDE.md names.
       - name: Read the Dev Workflows release
         id: dev-workflows
-        run: echo "tag=$(grep -oP 'AlonSoft-net/Dev-Workflows/blob/\K[^/]+' CLAUDE.md | head -n 1)" >> "$GITHUB_OUTPUT"
+        run: |
+          tag=$(grep -oP 'AlonSoft-net/Dev-Workflows/blob/\K[^/]+' CLAUDE.md | head -n 1)
+          if [ -z "$tag" ]; then
+            echo "::error::CLAUDE.md links to no release of Dev Workflows."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       # Dev Workflows at that release, whose tag names the commit the workflows pin its actions to, which the documents' check reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,7 +137,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       KEEPS_PACKAGES: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) }}
-    # DOMQL builds against Nexo's npm package, and its link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag.
+    # DOMQL builds against Nexo's npm package, and its link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag. It reads the commit the workflows pin Dev Workflows' actions to from a Dev Workflows checkout at the release DOMQL follows, the job's third.
     defaults:
       run:
         working-directory: formaui-net.DOMQL
@@ -158,7 +164,13 @@ jobs:
       # The tag of the Dev Workflows release DOMQL follows, which CLAUDE.md names.
       - name: Read the Dev Workflows release
         id: dev-workflows
-        run: echo "tag=$(grep -oP 'AlonSoft-net/Dev-Workflows/blob/\K[^/]+' CLAUDE.md | head -n 1)" >> "$GITHUB_OUTPUT"
+        run: |
+          tag=$(grep -oP 'AlonSoft-net/Dev-Workflows/blob/\K[^/]+' CLAUDE.md | head -n 1)
+          if [ -z "$tag" ]; then
+            echo "::error::CLAUDE.md links to no release of Dev Workflows."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       # Dev Workflows at that release, whose tag names the commit the workflows pin its actions to, which the documents' check reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
