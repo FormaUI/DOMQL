@@ -302,7 +302,7 @@ Nexo's packages are published from its `1.0.0-preview.1`, as its [release](https
 
 <a id="sdk-patches"></a>
 
-**SDK patches come through Dev Workflows' [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/README.md#the-sdk-taker),** as [D127](decisions.md#d127) records, once three things are in place: the taker reads the pin from `nuget/global.json`, where DOMQL keeps it, since today it reads a `global.json` at the repository's root alone; its App is installed on DOMQL's repository; and the rulesets are applied with that App as a bypass on Pull requests. Until then, DOMQL takes each patch by hand, in a commit of its own.
+**SDK patches come through Dev Workflows' [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/README.md#the-sdk-taker),** as [D127](decisions.md#d127) records, once three things are in place: the taker reads the pin from `nuget/global.json`, where DOMQL keeps it, since today it reads a `global.json` at the repository's root alone, which DOMQL asks of Dev Workflows as [R1](#r1); its App is installed on DOMQL's repository; and the rulesets are applied with that App as a bypass on Pull requests. Until then, DOMQL takes each patch by hand, in a commit of its own.
 
 ### Preview
 
@@ -357,7 +357,11 @@ This work is separate from the plan above. No order is assigned here.
 
 ## Requests
 
-The requests DOMQL files with another project, and those it answers for one, as [Dev Workflows' requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/docs/requests.md) set out: each under DOMQL's number, from `R1`, with the other side's number for it, what it needs, and the release that answers it. None is open.
+The requests DOMQL files with another project, and those it answers for one, as [Dev Workflows' requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/docs/requests.md) set out: each under DOMQL's number, from `R1`, with the other side's number for it, what it needs, and the release that answers it.
+
+| Request | Filed with | Their number | What it needs | Answered by |
+| --- | --- | --- | --- | --- |
+| <a id="r1"></a>`R1` | Dev Workflows | None yet | The [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/README.md#the-sdk-taker) reads the SDK's pin from the `global.json` a project keeps it in, such as DOMQL's `nuget/global.json`, where today it reads one at the repository's root alone. DOMQL keeps its pin there since a `global.json` at the root reached its NuGet package as content, as [D107](decisions.md#d107) records. It blocks taking DOMQL's SDK patches through the taker, and until then DOMQL takes each by hand, as [SDK patches](#sdk-patches) says. It's done once the taker takes a patch into `nuget/global.json` through an integration run. | Open |
 
 <a id="open-decisions"></a>
 
