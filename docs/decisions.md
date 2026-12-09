@@ -2030,7 +2030,7 @@ Each entry is one of three kinds:
 *December 9, 2026*
 
 - **Kind:** Process, approved.
-- **Decision:** Once the SDK taker's App exists, it bypasses the organization's Pull requests ruleset, as well as the repository's, which the rulesets command gives it as `-TakerApp`.
+- **Decision:** Once the SDK taker's App exists, it bypasses the organization's Pull requests ruleset, which the rulesets command checks for it with `-TakerApp`. That's the one ruleset asking DOMQL's `dev` for a pull request, since DOMQL's own rulesets ask for none. The ruleset reaches every FormaUI repository, and its bypass acts only where the App is installed.
 - **Why:** The owner's call. The organization's ruleset asks every repository's `dev` for a pull request, and the taker fast-forwards `dev` once its integration run passes, so without the bypass it takes no patch. The organization's Branch history ruleset needs no bypass: GitHub signs the taker's commits, and they reach `dev` by fast-forward.
 - **Declined:** Leaving the organization's ruleset as it is: the taker couldn't fast-forward `dev` in any repository.
 
