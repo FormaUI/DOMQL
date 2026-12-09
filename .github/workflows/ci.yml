@@ -191,7 +191,10 @@ jobs:
       # setup-dotnet would install the newest patch of the pin's feature band from global-json-file, since the pin rolls forward to the latest patch.
       - name: Read the pinned SDK
         id: sdk
-        run: echo "version=$(jq -r .sdk.version nuget/global.json)" >> "$GITHUB_OUTPUT"
+        # An assignment of its own, so a pin jq can't read fails this step rather than passing on the version null.
+        run: |
+          version=$(jq -er .sdk.version nuget/global.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
