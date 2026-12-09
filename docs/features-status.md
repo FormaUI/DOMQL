@@ -361,7 +361,7 @@ The requests DOMQL files with another project, and those it answers for one, as 
 
 | Request | Filed with | Their number | What it needs | Answered by |
 | --- | --- | --- | --- | --- |
-| <a id="r1"></a>`R1` | Dev Workflows | None yet | The [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/README.md#the-sdk-taker) reads the SDK's pin from the `global.json` a project keeps it in, such as DOMQL's `nuget/global.json`, where today it reads one at the repository's root alone. DOMQL keeps its pin there since a `global.json` at the root reached its NuGet package as content, as [D107](decisions.md#d107) records. It blocks taking DOMQL's SDK patches through the taker, and until then DOMQL takes each by hand, as [SDK patches](#sdk-patches) says. It's done once the taker takes a patch into `nuget/global.json` through an integration run. | Open |
+| <a id="r1"></a>`R1` | Dev Workflows | 6 | The [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/README.md#the-sdk-taker) reads the SDK's pin from the `global.json` a project keeps it in, such as DOMQL's `nuget/global.json`, where today it reads one at the repository's root alone. DOMQL keeps its pin there since a `global.json` at the root reached its NuGet package as content, as [D107](decisions.md#d107) records. It blocks taking DOMQL's SDK patches through the taker, and until then DOMQL takes each by hand, as [SDK patches](#sdk-patches) says. It's done once the taker takes a patch into `nuget/global.json` through an integration run. | Open |
 
 <a id="open-decisions"></a>
 
