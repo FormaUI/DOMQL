@@ -2022,3 +2022,14 @@ Each entry is one of three kinds:
 - **Kind:** Process, approved.
 - **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.15`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/README.md) in place of its `v1.0.0-preview.14` ([D127](#d127)). The release changes only the [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/README.md#the-sdk-taker): it reads every `global.json` on `dev`, at any depth, and its new action `sdk-locks` keeps the lock files a patch moves, so the taker makes its commit again with them. No rule DOMQL follows changes, so nothing migrates. It answers [R1](features-status.md#r1), so the taker reads `nuget/global.json`; DOMQL keeps no lock files, so it needs no `sdk-locks`.
 - **Why:** The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
+
+<a id="d130"></a>
+
+## D130 — The SDK taker's App bypasses the organization's Pull requests ruleset
+
+*December 9, 2026*
+
+- **Kind:** Process, approved.
+- **Decision:** Once the SDK taker's App exists, it bypasses the organization's Pull requests ruleset, as well as the repository's, which the rulesets command gives it as `-TakerApp`.
+- **Why:** The owner's call. The organization's ruleset asks every repository's `dev` for a pull request, and the taker fast-forwards `dev` once its integration run passes, so without the bypass it takes no patch. The organization's Branch history ruleset needs no bypass: GitHub signs the taker's commits, and they reach `dev` by fast-forward.
+- **Declined:** Leaving the organization's ruleset as it is: the taker couldn't fast-forward `dev` in any repository.

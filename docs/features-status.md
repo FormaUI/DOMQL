@@ -302,7 +302,7 @@ Nexo's packages are published from its `1.0.0-preview.1`, as its [release](https
 
 <a id="sdk-patches"></a>
 
-**SDK patches come through Dev Workflows' [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/README.md#the-sdk-taker),** as [D127](decisions.md#d127) records, once two things are in place: its App is installed on DOMQL's repository, and the rulesets are applied with that App as a bypass on Pull requests. Until then, DOMQL takes each patch by hand, in a commit of its own. The taker reads the pin from `nuget/global.json`, where DOMQL keeps it, since `1.0.0-preview.15` answered [R1](#r1), and DOMQL keeps no lock files for a patch to move.
+**SDK patches come through Dev Workflows' [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/README.md#the-sdk-taker),** as [D127](decisions.md#d127) records, once two things are in place: its App is installed on DOMQL's repository, and the rulesets, the organization's among them, are applied with that App as a bypass on Pull requests, as [D130](decisions.md#d130) records. Until then, DOMQL takes each patch by hand, in a commit of its own. The taker reads the pin from `nuget/global.json`, where DOMQL keeps it, since `1.0.0-preview.15` answered [R1](#r1), and DOMQL keeps no lock files for a patch to move.
 
 ### Preview
 
