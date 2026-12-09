@@ -1985,3 +1985,15 @@ Each entry is one of three kinds:
 - **Kind:** Process, approved.
 - **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.13`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.13/README.md) in place of its `v1.0.0-preview.12` ([D125](#d125)). The release changes only the CI watcher, which runs from Dev Workflows' own repository, so nothing in DOMQL changes or migrates.
 - **Why:** The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
+
+<a id="d127"></a>
+
+## D127 — DOMQL takes Dev Workflows' preview.14
+
+*December 9, 2026*
+
+- **Kind:** Process, approved.
+- **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.14`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/README.md) in place of its `v1.0.0-preview.13` ([D126](#d126)). The release adds the [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/README.md#the-sdk-taker), which takes each new patch of the .NET SDK a project pins into its `dev` through an integration run, and the rulesets command's `-TakerApp`, which lets the taker's App bypass the rule that asks `dev` for a pull request. No rule DOMQL follows changes, so nothing migrates. DOMQL takes its SDK patches through the taker once what [the status](features-status.md#sdk-patches) names is in place.
+- **Why:**
+  - The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
+  - CI then builds with the SDK patch a machine taking Microsoft's updates has, with no take by hand.

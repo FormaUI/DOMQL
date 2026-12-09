@@ -58,7 +58,7 @@ jobs:
       - name: Work out what dev's change reaches
         id: reach
         if: github.event_name == 'schedule'
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@0e7e74ea81637374da4cfc49efb1fbbbf9270a7a # v1.0.0-preview.13
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@45b26cf376cb2b0772a52ec3e75ff0c9426e1a6c # v1.0.0-preview.14
         with:
           parts: |
             documents: *.md .github/*
@@ -260,7 +260,7 @@ jobs:
     permissions:
       issues: write
     steps:
-      - uses: AlonSoft-net/Dev-Workflows/actions/nightly-issues@0e7e74ea81637374da4cfc49efb1fbbbf9270a7a # v1.0.0-preview.13
+      - uses: AlonSoft-net/Dev-Workflows/actions/nightly-issues@45b26cf376cb2b0772a52ec3e75ff0c9426e1a6c # v1.0.0-preview.14
         with:
           results: ${{ toJSON(needs) }}
           commit: ${{ needs.plan.outputs.commit }}
