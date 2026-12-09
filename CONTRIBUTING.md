@@ -12,7 +12,7 @@ You'll need:
 
 - Node.js and npm.
 - PowerShell to run the build scripts.
-- The .NET SDK pinned in `nuget/global.json`.
+- The .NET SDK `nuget/global.json` pins, or a later patch of its feature band.
 
 DOMQL is written in [Nexo](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/spec/README.md), which it installs from npm, `@formaui-net/nexo`, at the release `package.json` declares and its lock installs. Its link test reads Nexo's documents at that release's tag from a checkout of [FormaUI/Nexo](https://github.com/FormaUI/Nexo) beside this one, so clone it beside this repository under the name the build looks for:
 

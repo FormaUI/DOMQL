@@ -187,10 +187,16 @@ jobs:
             formaui-net.DOMQL/package-lock.json
             formaui-net.DOMQL/tests/package-lock.json
 
-      # The SDK nuget/global.json pins, which the build requires exactly.
+      # The SDK nuget/global.json pins, exactly, alone in a folder of its own, so neither a newer patch nor an SDK the image holds changes a result unasked.
+      # setup-dotnet would install the newest patch of the pin's feature band from global-json-file, since the pin rolls forward to the latest patch.
+      - name: Read the pinned SDK
+        id: sdk
+        run: echo "version=$(jq -r .sdk.version nuget/global.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
         with:
-          global-json-file: formaui-net.DOMQL/nuget/global.json
+          dotnet-version: ${{ steps.sdk.outputs.version }}
 
       # The browsers the tests run in, kept for as long as the tests' dependencies, and so Playwright, stay the same.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

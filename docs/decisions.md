@@ -1997,3 +1997,18 @@ Each entry is one of three kinds:
 - **Why:**
   - The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
   - CI then builds with the SDK patch a machine taking Microsoft's updates has, with no take by hand.
+
+<a id="d128"></a>
+
+## D128 — DOMQL rolls forward to the SDK's latest patch
+
+*December 9, 2026*
+
+- **Kind:** Process, approved.
+- **Decision:** `nuget/global.json` pins the .NET SDK 11.0.101, the newest patch of the 11.0.1xx feature band, in place of its release candidate, 11.0.100-rc.3.26522.148, and sets `rollForward` to `latestPatch` in place of `disable`: a development machine builds with the pin or with a later patch of the band it holds. CI installs exactly the pin, alone in a folder of its own, so only a commit that moves the pin changes the SDK CI builds with.
+- **Why:**
+  - An update of the development machine replaced its .NET SDKs with 11.0.101 on December 9, 2026, and every build failed with "A compatible .NET SDK was not found" until the pin moved.
+  - Dev Workflows asks a project that takes its patches through the [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.14/README.md#the-sdk-taker) to roll forward to the latest patch, as [D127](#d127) plans, and the taker's integration run tries a new patch only where CI builds with the pin.
+- **Declined:**
+  - Keeping `disable` with the pin moved: the next update that replaces a patch fails every build again.
+  - CI installing the SDK from `nuget/global.json` itself: setup-dotnet installs the newest patch of the band for a pin that rolls forward, so a new patch would change a result with no commit.
