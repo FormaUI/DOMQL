@@ -2043,3 +2043,13 @@ Each entry is one of three kinds:
 - **Kind:** Process, approved.
 - **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.16`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md) in place of its `v1.0.0-preview.15` ([D129](#d129)). The release changes only the [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md#the-sdk-taker): its action `sdk-locks` takes the repository's checkout as `path`, and its example reads the SDK pin into a variable of its own, as DOMQL's full workflow already does. DOMQL keeps no lock files, so it runs no `sdk-locks`, and nothing migrates.
 - **Why:** The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
+
+<a id="d132"></a>
+
+## D132 — DOMQL takes Dev Workflows' preview.17
+
+*December 9, 2026*
+
+- **Kind:** Process, approved.
+- **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.17`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md) in place of its `v1.0.0-preview.16` ([D131](#d131)). The release's [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker) takes patches only into a repository that holds `.github/sdk-taker.json` on `dev`, so DOMQL adds the file, holding `{}`, and its patches come through the taker, as [D127](#d127) planned: the taker's App is installed on DOMQL's repository, and the rulesets hold with it as a bypass, as [D130](#d130) records. The release check finds the full gate's run as soon as it passes, and the rulesets command names the App on the organization's ruleset rather than counting it as a difference. A request DOMQL answers names the release the owner plans to answer it in, as the release's [requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/requests.md#filing-a-request) set out, and the features status's [requests](features-status.md#requests) say so. DOMQL keeps no lock file an SDK patch moves, and no container files, so nothing else migrates.
+- **Why:** The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
