@@ -62,7 +62,7 @@ The [Nexo specification](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/s
 
 Keep each change focused, and follow the surrounding code's conventions. Use `.editorconfig` for formatting and style.
 
-A change lands on `dev`, from a branch of its own, `feature/<name>` or `fix/<name>`, as [landing work](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/branches.md#landing-work) sets out; `main` holds the latest release, and advances only by promotion.
+A change lands on `dev`, from a branch of its own, `feature/<name>` or `fix/<name>`, as [landing work](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/branches.md#landing-work) sets out; `main` holds the latest release, and advances only by promotion.
 
 Since DOMQL's beta, two rules hold for a change its callers can notice:
 
@@ -100,9 +100,9 @@ For performance changes, run `npm run bench` from `tests/` for simulated-DOM ben
 
 ## Versions and releases
 
-DOMQL follows [Dev Workflows `v1.0.0-preview.15`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/README.md), the rules it versions, branches, commits, verifies, releases and packages its work by, and keeps its records by. DOMQL states here what those rules leave to a project.
+DOMQL follows [Dev Workflows `v1.0.0-preview.16`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md), the rules it versions, branches, commits, verifies, releases and packages its work by, and keeps its records by. DOMQL states here what those rules leave to a project.
 
-**The public contract,** which the [stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/versions.md#stages)' promises cover:
+**The public contract,** which the [stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/versions.md#stages)' promises cover:
 
 - the [specification](spec/README.md): the DOM's vocabulary, the module that declares it, and DOMQL as the host that carries queries out, one document per subject;
 - the runtime's API, as the specification's [API](spec/api.md) states it and `src/domql.d.ts` declares it.
@@ -134,8 +134,8 @@ The language a query is written in is Nexo's, and its contract is Nexo's.
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | `ci.yml` | The four occasions CI runs on: a push of an integration branch, `integration/<name>`; a push of `candidate` or of a long-term line's branch, `release/X.Y`; the nightly schedule, which checks `dev` where it moved since the gate last passed on it; and a run dispatched by hand, which states its reason. An outside contributor's pull request runs it too, and a push to `dev` or to a fix or feature branch runs nothing, its gate having run before the push | The full gate, and on `candidate` or a long-term line's branch keeps the packages it verified as its `packages` artifact; an outside contributor's pull request runs the fast gate. The nightly run checks only the parts `dev`'s change reaches, which Dev Workflows' `reach` works out from the commit its last passing run checked, the documents' checks alone where the change reaches the documents alone, and files each part that fails as an issue labeled `nightly`, or adds the night to the one open for it, through Dev Workflows' `nightly-issues`. It checks each commit once: it skips a commit an earlier nightly run failed on, and checks one again only where that run was cancelled or failed in the infrastructure. Its last job, `Gate`, gives the run's one status. A newer run on a ref cancels the one in progress. The nightly run has a group of its own, so only the next nightly run cancels it |
-| `promotion.yml` | A pull request into `main` | The [promotion check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/releases.md#promotion) |
-| `release.yml` | A `v*` tag's push, in the `release` environment, which only `v*` tags deploy to | The [release check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/releases.md#the-release-check), then the full gate's packages attached to the tag's GitHub release with their digests, and the packages published to nuget.org and npm through trusted publishing. A run for the tag waits for the one in progress and never cancels it |
+| `promotion.yml` | A pull request into `main` | The [promotion check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/releases.md#promotion) |
+| `release.yml` | A `v*` tag's push, in the `release` environment, which only `v*` tags deploy to | The [release check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/releases.md#the-release-check), then the full gate's packages attached to the tag's GitHub release with their digests, and the packages published to nuget.org and npm through trusted publishing. A run for the tag waits for the one in progress and never cancels it |
 
 `dev` and `main` require `ci.yml`'s `Gate`, and `main` the `Promotion` check too, as the rulesets Dev Workflows defines hold them; a push to `dev` meets the requirement through the admins' bypass, its gate having run before it.
 
@@ -162,15 +162,15 @@ A package of DOMQL's that depends on Nexo's names the lowest Nexo version DOMQL 
 
 ## Cut a release
 
-A release is a candidate that passed its full gate, promoted to `main` and tagged there, as [Dev Workflows' releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/releases.md) set out. Publishing its package is the step after it.
+A release is a candidate that passed its full gate, promoted to `main` and tagged there, as [Dev Workflows' releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/releases.md) set out. Publishing its package is the step after it.
 
-1. **Set the release on `dev`.** Pause merges unrelated to it, as [stabilizing a candidate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/branches.md#stabilizing-a-candidate) sets out. Check that `src/Versions.mjs` declares the release's version and `package.json` the Nexo release it builds against, date the changelog's newest entry by the day of the release, and date the version history's newest entry where it reads *Unreleased*.
+1. **Set the release on `dev`.** Pause merges unrelated to it, as [stabilizing a candidate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/branches.md#stabilizing-a-candidate) sets out. Check that `src/Versions.mjs` declares the release's version and `package.json` the Nexo release it builds against, date the changelog's newest entry by the day of the release, and date the version history's newest entry where it reads *Unreleased*.
 2. **Select the candidate.** Fast-forward `candidate` to `dev`'s tip, `git push origin dev:candidate`. `ci.yml` runs the full gate on it. A fix lands on `dev`, and `candidate` moves to the corrected tip.
 3. **Promote it.** Open a pull request from `candidate` into `main`, which `promotion.yml` checks. Once the check passes, a release signer fast-forwards `main` to it, `git push origin candidate:main`.
 4. **Tag it.** A release signer tags `main`'s commit with an annotated, signed tag, `git tag -s v1.0.0-preview.1 -m "DOMQL 1.0.0-preview.1"`, and pushes it, `git push origin v1.0.0-preview.1`. A pushed tag is never moved or deleted.
 5. **Publish it.** The tag's push runs `release.yml`, which publishes the package. A run that fails runs again for the same tag, and publishes what the feed lacks.
 
-After a release, the next change a caller can notice opens the changelog's next entry, and the next change to DOMQL's contract the version history's, as [advancing a version](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/versions.md#advancing-a-version) sets out.
+After a release, the next change a caller can notice opens the changelog's next entry, and the next change to DOMQL's contract the version history's, as [advancing a version](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/versions.md#advancing-a-version) sets out.
 
 ## Before opening a pull request
 
@@ -180,7 +180,7 @@ In your pull request, explain the problem, the resulting behavior and how you ve
 
 ## Commit messages
 
-Write each commit as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, `type(domql): description`, with no attribution trailer.
+Write each commit as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, `type(domql): description`, with no attribution trailer.
 
 ## Report a bug
 

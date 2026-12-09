@@ -11,7 +11,7 @@ Each entry says what its version breaks:
 
 - **Before the beta,** a version could break what the one before it allowed, with no guidance on migrating.
 - **From `1.0.0-beta.1` until the first release candidate,** through the betas and the previews, a decision may be replaced where a demonstrated fault, an ambiguous contract or a measured cost justifies it, whether or not Forma has met it, as [D100](docs/decisions.md#d100) records. A version that breaks what the one before it allowed says, beside each break, how a query, a caller or a module migrates.
-- **From `1.0.0-rc.1` on,** nothing breaks before 2.0, as [Dev Workflows' stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.15/docs/versions.md#stages) promise.
+- **From `1.0.0-rc.1` on,** nothing breaks before 2.0, as [Dev Workflows' stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/docs/versions.md#stages) promise.
 
 <a id="v1-0-0-preview-3"></a>
 

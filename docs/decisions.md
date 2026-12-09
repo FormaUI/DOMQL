@@ -2033,3 +2033,13 @@ Each entry is one of three kinds:
 - **Decision:** Once the SDK taker's App exists, it bypasses the organization's Pull requests ruleset, as well as the repository's, which the rulesets command gives it as `-TakerApp`.
 - **Why:** The owner's call. The organization's ruleset asks every repository's `dev` for a pull request, and the taker fast-forwards `dev` once its integration run passes, so without the bypass it takes no patch. The organization's Branch history ruleset needs no bypass: GitHub signs the taker's commits, and they reach `dev` by fast-forward.
 - **Declined:** Leaving the organization's ruleset as it is: the taker couldn't fast-forward `dev` in any repository.
+
+<a id="d131"></a>
+
+## D131 — DOMQL takes Dev Workflows' preview.16
+
+*December 9, 2026*
+
+- **Kind:** Process, approved.
+- **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.16`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md) in place of its `v1.0.0-preview.15` ([D129](#d129)). The release changes only the [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.16/README.md#the-sdk-taker): its action `sdk-locks` takes the repository's checkout as `path`, and its example reads the SDK pin into a variable of its own, as DOMQL's full workflow already does. DOMQL keeps no lock files, so it runs no `sdk-locks`, and nothing migrates.
+- **Why:** The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
