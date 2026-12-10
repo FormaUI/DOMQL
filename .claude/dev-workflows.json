@@ -1,0 +1,10 @@
+{
+  "release": "1.0.0-preview.17",
+  "files": {
+    "dev-workflows/rules.md": "e0a70778ac3a3c45c1f149d763278c58386526d21c946120e005efb67908f9fa",
+    "skills/dev-workflows-documenting/SKILL.md": "75010e6eb5867769efc90b98013bf8b6b782ce8d31932360195f270e76beb35a",
+    "skills/dev-workflows-orchestrating/SKILL.md": "508e0190a890adb01577d0be44df8974c89f5e37c1966d89379c7d76b99c406b",
+    "skills/dev-workflows-requesting/SKILL.md": "aaed41637b14a4f2ef1de32b6f454f13f1480e1a762ae6262b56c588cb62938a",
+    "skills/dev-workflows-verifying/SKILL.md": "9cd38084a6c1489a389c529cef05b37a9a82ad7fb71bb1646e00d7ea5315a72f"
+  }
+}

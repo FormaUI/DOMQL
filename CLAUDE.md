@@ -4,6 +4,8 @@ DOMQL is a query language and JavaScript library for the DOM: reading informatio
 
 DOMQL follows [Dev Workflows `v1.0.0-preview.17`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md), whose documents at that tag are its rules: how it versions, branches, commits, verifies, releases and packages its work, and keeps its records. [Contributing](CONTRIBUTING.md#versions-and-releases) states what those rules leave to DOMQL, and this file what is particular to working on it.
 
+@.claude/dev-workflows/rules.md
+
 ## Before making a change
 
 Read the documents that govern the affected contract:
