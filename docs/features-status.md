@@ -302,7 +302,7 @@ Nexo's packages are published from its `1.0.0-preview.1`, as its [release](https
 
 <a id="sdk-patches"></a>
 
-**SDK patches come through Dev Workflows' [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker),** as [D127](decisions.md#d127) and [D132](decisions.md#d132) record. DOMQL opts in with `.github/sdk-taker.json` on `dev`, the taker's App is installed on DOMQL's repository, and the rulesets hold with that App as a bypass on the organization's Pull requests ruleset, as [D130](decisions.md#d130) records. The taker reads the pin from `nuget/global.json`, where DOMQL keeps it, since `1.0.0-preview.15` answered [R1](#r1), and DOMQL keeps no lock files for a patch to move.
+**SDK patches come through Dev Workflows' [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker),** as [D127](decisions.md#d127) and [D132](decisions.md#d132) record. DOMQL opts in twice while Dev Workflows moves the taker: with `.github/sdk-taker.json` on `dev`, which today's taker reads, and with `dev-workflows.json` at the root, which the taker in Dev Workflows' automation reads instead, as [D133](decisions.md#d133) records. `dev-workflows.json` also turns on the CI watcher, which reports DOMQL's failed runs and an overdue nightly `ci.yml` run. The taker's App is installed on DOMQL's repository, and the rulesets hold with that App as a bypass on the organization's Pull requests ruleset, as [D130](decisions.md#d130) records. The taker reads the pin from `nuget/global.json`, where DOMQL keeps it, since `1.0.0-preview.15` answered [R1](#r1), and DOMQL keeps no lock files for a patch to move.
 
 ### Preview
 

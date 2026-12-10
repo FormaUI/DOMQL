@@ -2053,3 +2053,14 @@ Each entry is one of three kinds:
 - **Kind:** Process, approved.
 - **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.17`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md) in place of its `v1.0.0-preview.16` ([D131](#d131)). The release's [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker) takes patches only into a repository that holds `.github/sdk-taker.json` on `dev`, so DOMQL adds the file, holding `{}`, and its patches come through the taker, as [D127](#d127) planned: the taker's App is installed on DOMQL's repository, and the rulesets hold with it as a bypass, as [D130](#d130) records. The release check finds the full gate's run as soon as it passes, and the rulesets command names the App on the organization's ruleset rather than counting it as a difference. A request DOMQL answers names the release the owner plans to answer it in, as the release's [requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/requests.md#filing-a-request) set out, and the features status's [requests](features-status.md#requests) say so. DOMQL keeps no lock file an SDK patch moves, and no container files, so nothing else migrates.
 - **Why:** The owner's call: every project follows one release of Dev Workflows, and takes each preview in a change of its own.
+
+<a id="d133"></a>
+
+## D133 — DOMQL names its automation jobs in dev-workflows.json
+
+*December 10, 2026*
+
+- **Kind:** Process.
+- **Decision:** DOMQL keeps `dev-workflows.json` at its repository's root, which Dev Workflows' automation reads in place of `.github/sdk-taker.json`. The file turns on the SDK taker, and the CI watcher with `ci.yml`'s nightly schedule at a period of a day. It names no `rulesets`, so the automation's setup command leaves DOMQL's rulesets as they are. `.github/sdk-taker.json` stays until Dev Workflows retires the taker that reads it, as the [features status](features-status.md#sdk-patches) says.
+- **Why:** Dev Workflows moved the CI watcher and the SDK taker into the maintainer's automation, whose setup command takes a repository without the file out of the App's installation. That would end the taker DOMQL takes, as [D132](#d132) records. The file names what DOMQL already has: `ci.yml`'s nightly schedule on `dev`, and the taker.
+- **Declined:** Leaving the schedule out until a release brings `ci.yml`'s schedule to `main`, which would take a change of its own then. With the schedule named, the watcher reports once that `ci.yml` has never run on its schedule, which is true until that release, and the first scheduled run ends the report. Naming `rulesets`: the setup command would then change DOMQL's rulesets, which waits for the owner's word.

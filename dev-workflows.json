@@ -1,0 +1,6 @@
+{
+    "watcher": {
+        "schedules": [{ "workflow": "ci.yml", "period": "1d" }]
+    },
+    "sdkTaker": {}
+}
