@@ -2061,6 +2061,17 @@ Each entry is one of three kinds:
 *December 10, 2026*
 
 - **Kind:** Process.
-- **Decision:** DOMQL keeps `dev-workflows.json` at its repository's root, which Dev Workflows' automation reads in place of `.github/sdk-taker.json`. The file turns on the SDK taker, and the CI watcher with `ci.yml`'s nightly schedule at a period of a day. It names no `rulesets`, so the automation's setup command leaves DOMQL's rulesets as they are. `.github/sdk-taker.json` stays until Dev Workflows retires the taker that reads it, as the [features status](features-status.md#sdk-patches) says.
+- **Decision:** DOMQL keeps `dev-workflows.json` at its repository's root, which Dev Workflows' automation reads in place of `.github/sdk-taker.json`. The file turns on the SDK taker, and the CI watcher with `ci.yml`'s nightly schedule at a period of a day. It names no `rulesets`, so the automation's setup command leaves DOMQL's rulesets as they are. `.github/sdk-taker.json` stays until Dev Workflows retires the taker that reads it, as [D134](#d134) records.
 - **Why:** Dev Workflows moved the CI watcher and the SDK taker into the maintainer's automation, whose setup command takes a repository without the file out of the App's installation. That would end the taker DOMQL takes, as [D132](#d132) records. The file names what DOMQL already has: `ci.yml`'s nightly schedule on `dev`, and the taker.
 - **Declined:** Leaving the schedule out until a release brings `ci.yml`'s schedule to `main`, which would take a change of its own then. With the schedule named, the watcher reports once that `ci.yml` has never run on its schedule, which is true until that release, and the first scheduled run ends the report. Naming `rulesets`: the setup command would then change DOMQL's rulesets, which waits for the owner's word.
+
+<a id="d134"></a>
+
+## D134 — DOMQL drops the old SDK taker's opt-in
+
+*December 10, 2026*
+
+- **Kind:** Process.
+- **Decision:** DOMQL drops `.github/sdk-taker.json`, which turned on the [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker) that ran in Dev Workflows' own repository. Dev Workflows turned that taker off on December 10, 2026, and the taker in its automation reads `dev-workflows.json` instead, as [D133](#d133) records, so DOMQL's SDK patches still come through it.
+- **Why:** D133 kept the file only until Dev Workflows turned off the taker that reads it. With that taker off, nothing reads the file.
+- **Declined:** Keeping the file in case Dev Workflows turns the old taker back on. Dev Workflows moved the taker to its automation, which serves DOMQL through `dev-workflows.json`.
