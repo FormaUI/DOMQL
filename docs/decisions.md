@@ -2075,3 +2075,14 @@ Each entry is one of three kinds:
 - **Decision:** DOMQL drops `.github/sdk-taker.json`, which turned on the [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md#the-sdk-taker) that ran in Dev Workflows' own repository. Dev Workflows turned that taker off on December 10, 2026, and the taker in its automation reads `dev-workflows.json` instead, as [D133](#d133) records, so DOMQL's SDK patches still come through it.
 - **Why:** D133 kept the file only until Dev Workflows turned off the taker that reads it. With that taker off, nothing reads the file.
 - **Declined:** Keeping the file in case Dev Workflows turns the old taker back on. Dev Workflows moved the taker to its automation, which serves DOMQL through `dev-workflows.json`.
+
+<a id="d135"></a>
+
+## D135 — A commit's scope names an area of DOMQL
+
+*December 11, 2026*
+
+- **Kind:** Process, approved.
+- **Decision:** a commit's scope names the area of DOMQL the change belongs to, in DOMQL's own vocabulary, as `watches`, and is left out where the change spans DOMQL, as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/commits.md) set out. The commits Dev Workflows' commands make follow the same rule.
+- **Why:** The owner's call: Dev Workflows changes only in ways that serve every project alike, so its commands write commits by its own rule. A scope that names the whole project departs from that rule in every commit, and tells a reader nothing the repository doesn't.
+- **Declined:** Keeping the scope `domql` on every commit, with the commits Dev Workflows' commands make as exceptions.

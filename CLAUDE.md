@@ -118,4 +118,4 @@ Use these version rules:
 
 ## Commit messages
 
-A commit's scope is `domql`.
+Write each commit as [contributing](CONTRIBUTING.md#commit-messages) sets out.

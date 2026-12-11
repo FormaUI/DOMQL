@@ -180,7 +180,7 @@ In your pull request, explain the problem, the resulting behavior and how you ve
 
 ## Commit messages
 
-Write each commit as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, `type(domql): description`, with no attribution trailer.
+Write each commit as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, with no attribution trailer. Its scope names the area of DOMQL the change belongs to, as `fix(watches): …`, and is left out where the change spans DOMQL, as [D135](docs/decisions.md#d135) records.
 
 ## Report a bug
 
