@@ -17,14 +17,25 @@ describe('ModuleManifest', () => {
     it('is the one DOMQL creates its module and its registry under, each finding the module it records', async () => {
         vi.resetModules();
 
+        // Nexo creates its own module and its value types as they are first read, each in a module of Nexo's name; reading them first
+        // leaves the spy DOMQL's lookups alone, whether Nexo was evaluated before this test, as its package is, or with it, as a
+        // checkout NEXO_SOURCE links is.
+        const { Vocabulary } = await import('#nexo/language/vocabulary/Vocabulary.mjs');
+        void Vocabulary.module;
+        void Vocabulary.valueTypes;
+
         const { Manifest } = await import('#nexo/language/vocabulary/Manifest.mjs');
+        const { ModuleManifest: manifest } = await import('#domql/dom/ModuleManifest.mjs');
         const entryOf = vi.spyOn(Manifest, 'entryOf');
 
         try {
             await import('#domql/domql.js');
 
-            expect(entryOf.mock.calls.map(([manifest, name]) => [manifest, name])).toEqual([[ModuleManifest, 'Domql'], [ModuleManifest, 'Domql']]);
-            expect(entryOf.mock.results.map(({ value }) => value)).toEqual([ModuleManifest.modules[0], ModuleManifest.modules[0]]);
+            expect(entryOf.mock.calls.map(([, name]) => name)).toEqual(['Domql', 'Domql']);
+            for (const [index, [used]] of entryOf.mock.calls.entries()) {
+                expect(used).toBe(manifest);
+                expect(entryOf.mock.results[index].value).toBe(manifest.modules[0]);
+            }
         } finally {
             entryOf.mockRestore();
         }
