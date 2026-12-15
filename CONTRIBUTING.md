@@ -20,7 +20,7 @@ DOMQL is written in [Nexo](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4
 git clone https://github.com/FormaUI/Nexo.git formaui-net.Nexo
 ```
 
-The link test also reads the commit the workflows pin Dev Workflows' actions to from a checkout of [Dev Workflows](https://github.com/AlonSoft-net/Dev-Workflows) at the release DOMQL follows, `<tag>` as `CLAUDE.md` names it: the one `DEV_WORKFLOWS_SOURCE` names, or the one its tooling installs, `~/.dev-workflows/<tag>`, which this makes:
+The link test also reads the commit the workflows pin Dev-Workflows' actions to from a checkout of [Dev-Workflows](https://github.com/AlonSoft-net/Dev-Workflows) at the release DOMQL follows, `<tag>` as `CLAUDE.md` names it: the one `DEV_WORKFLOWS_SOURCE` names, or the one its tooling installs, `~/.dev-workflows/<tag>`, which this makes:
 
 ```sh
 git clone --branch <tag> https://github.com/AlonSoft-net/Dev-Workflows.git ~/.dev-workflows/<tag>
@@ -62,7 +62,7 @@ The [Nexo specification](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/s
 
 Keep each change focused, and follow the surrounding code's conventions. Use `.editorconfig` for formatting and style.
 
-A change lands on `dev`, from a branch of its own, `feature/<name>` or `fix/<name>`, as [landing work](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/branches.md#landing-work) sets out; `main` holds the latest release, and advances only by promotion.
+A change lands on `dev`, from a branch of its own, `feature/<name>` or `fix/<name>`, as [landing work](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/branches.md#landing-work) sets out; `main` holds the latest release, and only the release command moves it.
 
 Since DOMQL's beta, two rules hold for a change its callers can notice:
 
@@ -100,9 +100,9 @@ For performance changes, run `npm run bench` from `tests/` for simulated-DOM ben
 
 ## Versions and releases
 
-DOMQL follows [Dev Workflows `v1.0.0-preview.17`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/README.md), the rules it versions, branches, commits, verifies, releases and packages its work by, and keeps its records by. DOMQL states here what those rules leave to a project.
+DOMQL follows [Dev-Workflows `v1.0.0-rc.1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md), the rules it versions, branches, commits, verifies, releases and packages its work by, and keeps its records by. DOMQL states here what those rules leave to a project.
 
-**The public contract,** which the [stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/versions.md#stages)' promises cover:
+**The public contract,** which the [stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/versions.md#stages)' promises cover:
 
 - the [specification](spec/README.md): the DOM's vocabulary, the module that declares it, and DOMQL as the host that carries queries out, one document per subject;
 - the runtime's API, as the specification's [API](spec/api.md) states it and `src/domql.d.ts` declares it.
@@ -133,17 +133,19 @@ The language a query is written in is Nexo's, and its contract is Nexo's.
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| `ci.yml` | The four occasions CI runs on: a push of an integration branch, `integration/<name>`; a push of `candidate` or of a long-term line's branch, `release/X.Y`; the nightly schedule, which checks `dev` where it moved since the gate last passed on it; and a run dispatched by hand, which states its reason. An outside contributor's pull request runs it too, and a push to `dev` or to a fix or feature branch runs nothing, its gate having run before the push | The full gate, and on `candidate` or a long-term line's branch keeps the packages it verified as its `packages` artifact; an outside contributor's pull request runs the fast gate. The nightly run checks only the parts `dev`'s change reaches, which Dev Workflows' `reach` works out from the commit its last passing run checked, the documents' checks alone where the change reaches the documents alone, and files each part that fails as an issue labeled `nightly`, or adds the night to the one open for it, through Dev Workflows' `nightly-issues`. It checks each commit once: it skips a commit an earlier nightly run failed on, and checks one again only where that run was cancelled or failed in the infrastructure. Its last job, `Gate`, gives the run's one status. A newer run on a ref cancels the one in progress. The nightly run has a group of its own, so only the next nightly run cancels it |
-| `promotion.yml` | A pull request into `main` | The [promotion check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/releases.md#promotion) |
-| `release.yml` | A `v*` tag's push, in the `release` environment, which only `v*` tags deploy to | The [release check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/releases.md#the-release-check), then the full gate's packages attached to the tag's GitHub release with their digests, and the packages published to nuget.org and npm through trusted publishing. A run for the tag waits for the one in progress and never cancels it |
+| `ci.yml` | [The occasions CI runs on](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/verification.md#when-ci-runs-each-gate): a push of an integration branch, `integration/<name>`; a push of `candidate` or of a long-term line's branch, `release/X.Y`; the nightly schedule, which checks `dev` where it moved since the gate last passed on it; and a run dispatched by hand, which states its reason. An outside contributor's pull request runs it too, and a push to `dev` or to a fix or feature branch runs nothing, its gate having run before the push | The full gate, through `checks.yml`, on the commit the run checks; an outside contributor's pull request runs the fast gate. The run of a push to `candidate` or to a long-term line's branch keeps the packages it verified as its `packages` artifact, and its record of the commit, the version and each package's digest as its `gate-record` artifact, through Dev-Workflows' `gate-record`. The nightly run checks `dev` with `dev`'s own `checks.yml`, and only the parts `dev`'s change reaches, which Dev-Workflows' `reach` works out from the commit its last passing run checked, the documents' checks alone where the change reaches the documents alone. It checks each commit once: it skips a commit an earlier nightly run failed on, and checks one again only where that run was cancelled or failed in the infrastructure. Its last job, `Gate`, gives the run's one status. A newer run of the same event on a ref cancels the one in progress, and a run of another event never does |
+| `checks.yml` | A call from `ci.yml`, given the commit and the parts that run | The full gate's parts, each a job of its own: `Documents`, the documents' checks alone, and `Library`, the gate with the browser tests, which packs and verifies the packages |
+| `release.yml` | A `v*` tag's push, in the `release` environment, which only `v*` tags deploy to | The [release check](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/releases.md#the-release-check), then the full gate's packages attached to the tag's GitHub release with their digests, and the packages published to nuget.org and npm through trusted publishing. A run for the tag waits for the one in progress and never cancels it |
 
-`dev` and `main` require `ci.yml`'s `Gate`, and `main` the `Promotion` check too, as the rulesets Dev Workflows defines hold them; a push to `dev` meets the requirement through the admins' bypass, its gate having run before it.
+`dev` and `main` require `ci.yml`'s `Gate`, and only the admins update `main`, as the rulesets Dev-Workflows defines hold them; a push to `dev` meets the requirement through the admins' bypass, its gate having run before it, and the release command moves `main`.
+
+**CI's reports.** `dev-workflows.json`, at the repository's root, turns on Dev-Workflows' [CI watcher](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md#the-ci-watcher) for `ci.yml`'s nightly run, and its [SDK taker](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md#the-sdk-taker), both in Dev-Workflows' automation. The watcher reports each failed run once, naming its failed jobs, and a nightly run that's overdue, in an issue labeled `ci-watch`.
 
 **The packages:**
 
 | Package | What it holds | Its targets | Its feed | Depends on |
 | --- | --- | --- | --- | --- |
-| npm, `@formaui-net/domql` | The ES module sources and their declarations, `src/domql.d.ts`, with the README, license and notice, as `scripts/packages/npm.files` lists them | ES2022 JavaScript: browsers, as modules a bundler or an import map resolves | npm, under the dist-tag of its stage, `preview` or `rc`, and `latest` for a stable release | `@formaui-net/nexo`, from the release `package.json` declares |
+| npm, `@formaui-net/domql` | The ES module sources and their declarations, `src/domql.d.ts`, with the README, license and notice, as `scripts/packages/npm.files` lists them | ES2022 JavaScript: browsers, as modules a bundler or an import map resolves | npm, under the dist-tag of its stage, `beta`, `preview` or `rc`, and `latest` for a stable release; any other pre-release fails before anything is published | `@formaui-net/nexo`, from the release `package.json` declares |
 | NuGet, `formaui-net.DOMQL` | The bundle, `domql.js`, with Nexo inside it, and its declarations, served at `_content/domql/`, with the README, license and notice, as `scripts/packages/nuget.files` lists them, and its symbols beside it, as `scripts/packages/nuget-symbols.files` lists them | `net11.0` applications | nuget.org | Nothing: it carries the Nexo release `package.json` declares inside its bundle |
 
 A package of DOMQL's that depends on Nexo's names the lowest Nexo version DOMQL works with, as `package.json` does.
@@ -162,15 +164,25 @@ A package of DOMQL's that depends on Nexo's names the lowest Nexo version DOMQL 
 
 ## Cut a release
 
-A release is a candidate that passed its full gate, promoted to `main` and tagged there, as [Dev Workflows' releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/releases.md) set out. Publishing its package is the step after it.
+A release is the candidate DOMQL's known consumers tested, moved to `main` and tagged there, as [Dev-Workflows' releases](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/releases.md#releasing-a-candidate) set out. Publishing its packages is the step after it. A release starts on the maintainer's word. Dev-Workflows' commands run from the checkout of the release DOMQL follows, in a clone of DOMQL on `dev`, while work goes on landing on `dev`:
 
-1. **Set the release on `dev`.** Pause merges unrelated to it, as [stabilizing a candidate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/branches.md#stabilizing-a-candidate) sets out. Check that `src/Versions.mjs` declares the release's version and `package.json` the Nexo release it builds against, date the changelog's newest entry by the day of the release, and date the version history's newest entry where it reads *Unreleased*.
-2. **Select the candidate.** Fast-forward `candidate` to `dev`'s tip, `git push origin dev:candidate`. `ci.yml` runs the full gate on it. A fix lands on `dev`, and `candidate` moves to the corrected tip.
-3. **Promote it.** Open a pull request from `candidate` into `main`, which `promotion.yml` checks. Once the check passes, a release signer fast-forwards `main` to it, `git push origin candidate:main`.
-4. **Tag it.** A release signer tags `main`'s commit with an annotated, signed tag, `git tag -s v1.0.0-preview.1 -m "DOMQL 1.0.0-preview.1"`, and pushes it, `git push origin v1.0.0-preview.1`. A pushed tag is never moved or deleted.
-5. **Publish it.** The tag's push runs `release.yml`, which publishes the package. A run that fails runs again for the same tag, and publishes what the feed lacks.
+1. **Set the release on `dev`.** Check that `src/Versions.mjs` declares the release's version and `package.json` the Nexo release it builds against, and date the version history's newest entry where it reads *Unreleased*.
+2. **Select the candidate.** The [candidate command](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md#the-candidate-command) dates the changelog's newest entry by the day of the release, in a commit on `dev`, and moves `candidate` to `dev`'s tip, where `ci.yml` runs the full gate and records it. Run again, it says whether the gate has passed.
 
-After a release, the next change a caller can notice opens the changelog's next entry, and the next change to DOMQL's contract the version history's, as [advancing a version](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/versions.md#advancing-a-version) sets out.
+   ```powershell
+   pwsh -NoProfile -File ~/.dev-workflows/v1.0.0-rc.1/commands/New-Candidate.ps1 -Repository FormaUI/DOMQL -Version <version> -Path .
+   ```
+
+3. **Test it.** Each known consumer tests the candidate's commit, as [pre-testing a candidate](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/requests.md#pre-testing-a-candidate) sets out. A fix lands on `dev`, and the candidate command, run again with `-Replace` and `dev`'s tip, makes that tip the candidate, which runs its own gate and its own round of tests.
+4. **Release it.** The [release command](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md#the-release-command), given the tested commit, holds the release to the gate's record and the release's other checks, signs the release's annotated tag, `v<version>`, and pushes it with `main` moved to that commit, in one atomic push. A pushed tag is never moved or deleted.
+
+   ```powershell
+   pwsh -NoProfile -File ~/.dev-workflows/v1.0.0-rc.1/commands/New-Release.ps1 -Repository FormaUI/DOMQL -Version <version> -Commit <the tested commit> -Path .
+   ```
+
+5. **Publish it.** The tag's push runs `release.yml`, which publishes both packages. A run that fails runs again for the same tag, and publishes what each feed lacks.
+
+After a release, the next change a caller can notice opens the changelog's next entry, and the next change to DOMQL's contract the version history's, as [advancing a version](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/versions.md#advancing-a-version) sets out.
 
 ## Before opening a pull request
 
@@ -180,7 +192,7 @@ In your pull request, explain the problem, the resulting behavior and how you ve
 
 ## Commit messages
 
-Write each commit as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, with no attribution trailer. Its scope names the area of DOMQL the change belongs to, as `fix(watches): …`, and is left out where the change spans DOMQL, as [D135](docs/decisions.md#d135) records.
+Write each commit as [Dev-Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/commits.md) set out: one purpose, passing the gate on its own, its message a Conventional Commit, with no attribution trailer. Its scope names the area of DOMQL the change belongs to, as `fix(watches): …`, and is left out where the change spans DOMQL, as [D135](docs/decisions.md#d135) records.
 
 ## Report a bug
 

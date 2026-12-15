@@ -1,7 +1,7 @@
 name: CI
 run-name: ${{ inputs.reason }}
 
-# The gate on the occasions CI runs, on a clean Linux machine of a fixed release, so a new image never changes a result unasked: a push of candidate, of an integration branch or of a long-term line's branch, the nightly schedule where dev moved since the gate last passed on it, a dispatch with its reason, and an outside contributor's pull request. A push to dev or to a fix or feature branch runs nothing here, since its gate ran before the push. Each runs the full gate, which packs the packages and verifies them as consumers install them, and the run of a push to candidate or to a long-term line's branch keeps them for the release to publish; an outside contributor's pull request runs the fast gate.
+# The gate on the occasions CI runs, on a clean Linux machine of a fixed release, so a new image never changes a result unasked: a push of candidate, of an integration branch or of a long-term line's branch, the nightly schedule where dev moved since the gate last passed on it, a dispatch with its reason, and an outside contributor's pull request. A push to dev or to a fix or feature branch runs nothing here, since its gate ran before the push. Each runs the full gate, which packs the packages and verifies them as consumers install them, and the run of a push to candidate or to a long-term line's branch keeps them for the release to publish, with the record of the commit it checked, its version and its packages, which the release holds to; an outside contributor's pull request runs the fast gate.
 on:
   push:
     branches: [candidate, 'integration/**', 'release/**']
@@ -19,16 +19,10 @@ permissions:
   contents: read
   actions: read
 
-# A newer run on a ref supersedes the one in progress. The scheduled run checks dev from main's workflow, so it has a group of its own, and only the next scheduled run supersedes it. It counts dev's change from the commit its last passing run checked, so what a cancelled run would have checked is checked there.
+# A newer run of the same event on a ref supersedes the one in progress, and a run of another event never does: a run dispatched on candidate leaves the push run the release needs to finish, and one dispatched on main leaves the nightly run's check of dev to finish. The nightly run counts dev's change from the commit its last passing run checked, so what a cancelled run would have checked is checked there.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
-
-# Where Playwright keeps the browsers it installs, so the run can cache them.
-env:
-  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright
-  # The Dev Workflows checkout the documents' check reads the release's commit from.
-  DEV_WORKFLOWS_SOURCE: ${{ github.workspace }}/dev-workflows
 
 # Each action is pinned to the commit of the release named in its comment.
 jobs:
@@ -58,7 +52,7 @@ jobs:
       - name: Work out what dev's change reaches
         id: reach
         if: github.event_name == 'schedule'
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
         with:
           parts: |
             documents: *.md .github/*
@@ -66,180 +60,31 @@ jobs:
           commit: ${{ steps.commit.outputs.commit }}
           ref: refs/heads/dev
 
-  # The documents' checks: every link a document gives, its examples and the versions it names. The library's unit tests hold them, so they run alone only where the nightly run's change reaches the documents and not the library.
-  documents:
-    name: Documents
+  # The checks of the commit the run checks, from checks.yml: at this commit, or on the nightly run at dev, so the jobs that check dev are dev's own and a change to them reaches the nightly run before its release. A schedule runs the default branch's workflow, which calls them at dev, and only where dev's change reaches a part.
+  checks:
+    name: Checks
     needs: plan
-    if: needs.plan.outputs.documents == 'true'
-    runs-on: ubuntu-24.04
-    # DOMQL's link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag. It reads the commit the workflows pin Dev Workflows' actions to from a Dev Workflows checkout at the release DOMQL follows, the job's third.
-    defaults:
-      run:
-        working-directory: formaui-net.DOMQL
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.plan.outputs.commit }}
-          path: formaui-net.DOMQL
+    if: github.event_name != 'schedule'
+    uses: ./.github/workflows/checks.yml
+    with:
+      commit: ${{ needs.plan.outputs.commit }}
+      documents: ${{ needs.plan.outputs.documents == 'true' }}
+      library: ${{ needs.plan.outputs.library == 'true' }}
 
-      # The tag of the Nexo release DOMQL builds against, the version of Nexo's package the lock installs.
-      - name: Read the Nexo release
-        id: nexo
-        run: echo "tag=v$(jq -r '.packages["node_modules/@formaui-net/nexo"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
-
-      # Nexo's whole history, since DOMQL's documents link to the release's tag and to commits a record of the past names, which the link test reads.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: FormaUI/Nexo
-          ref: ${{ steps.nexo.outputs.tag }}
-          path: formaui-net.Nexo
-          fetch-depth: 0
-
-      # The tag of the Dev Workflows release DOMQL follows, which CLAUDE.md names.
-      - name: Read the Dev Workflows release
-        id: dev-workflows
-        run: |
-          tag=$(grep -oP 'AlonSoft-net/Dev-Workflows/blob/\K[^/]+' CLAUDE.md | head -n 1)
-          if [ -z "$tag" ]; then
-            echo "::error::CLAUDE.md links to no release of Dev Workflows."
-            exit 1
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-      # Dev Workflows at that release, whose tag names the commit the workflows pin its actions to, which the documents' check reads.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: AlonSoft-net/Dev-Workflows
-          ref: ${{ steps.dev-workflows.outputs.tag }}
-          path: dev-workflows
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            formaui-net.DOMQL/package-lock.json
-            formaui-net.DOMQL/tests/package-lock.json
-
-      # Nexo's package, which the documents' examples run on, and the tests' runner.
-      - name: Install the dependencies
-        run: |
-          npm ci --no-audit --no-fund
-          npm ci --prefix tests --no-audit --no-fund
-
-      - name: Check the documents
-        run: npm run test:documents --prefix tests
-
-  library:
-    name: Library
+  checks-of-dev:
+    name: Checks of dev
     needs: plan
-    if: needs.plan.outputs.library == 'true'
-    runs-on: ubuntu-24.04
-    env:
-      KEEPS_PACKAGES: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) }}
-    # DOMQL builds against Nexo's npm package, and its link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag. It reads the commit the workflows pin Dev Workflows' actions to from a Dev Workflows checkout at the release DOMQL follows, the job's third.
-    defaults:
-      run:
-        working-directory: formaui-net.DOMQL
-    steps:
-      # The checked commit alone, since the sources declare every version and nothing reads the history.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.plan.outputs.commit }}
-          path: formaui-net.DOMQL
-
-      # The tag of the Nexo release DOMQL builds against, the version of Nexo's package the lock installs.
-      - name: Read the Nexo release
-        id: nexo
-        run: echo "tag=v$(jq -r '.packages["node_modules/@formaui-net/nexo"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
-
-      # Nexo's whole history, since DOMQL's documents link to the release's tag and to commits a record of the past names, which the link test reads.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: FormaUI/Nexo
-          ref: ${{ steps.nexo.outputs.tag }}
-          path: formaui-net.Nexo
-          fetch-depth: 0
-
-      # The tag of the Dev Workflows release DOMQL follows, which CLAUDE.md names.
-      - name: Read the Dev Workflows release
-        id: dev-workflows
-        run: |
-          tag=$(grep -oP 'AlonSoft-net/Dev-Workflows/blob/\K[^/]+' CLAUDE.md | head -n 1)
-          if [ -z "$tag" ]; then
-            echo "::error::CLAUDE.md links to no release of Dev Workflows."
-            exit 1
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-      # Dev Workflows at that release, whose tag names the commit the workflows pin its actions to, which the documents' check reads.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: AlonSoft-net/Dev-Workflows
-          ref: ${{ steps.dev-workflows.outputs.tag }}
-          path: dev-workflows
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            formaui-net.DOMQL/package-lock.json
-            formaui-net.DOMQL/tests/package-lock.json
-
-      # The SDK nuget/global.json pins, exactly, alone in a folder of its own, so neither a newer patch nor an SDK the image holds changes a result unasked.
-      # setup-dotnet would install the newest patch of the pin's feature band from global-json-file, since the pin rolls forward to the latest patch.
-      - name: Read the pinned SDK
-        id: sdk
-        # An assignment of its own, so a pin jq can't read fails this step rather than passing on the version null.
-        run: |
-          version=$(jq -er .sdk.version nuget/global.json)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
-        with:
-          dotnet-version: ${{ steps.sdk.outputs.version }}
-
-      # The browsers the tests run in, kept for as long as the tests' dependencies, and so Playwright, stay the same.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('formaui-net.DOMQL/tests/package-lock.json') }}
-
-      # The browsers need system libraries that the runner does not have.
-      - name: Install the browsers' system libraries
-        run: |
-          npm ci --prefix tests --no-audit --no-fund
-          npx --prefix tests playwright install-deps chromium firefox webkit
-
-      # An outside contributor's pull request runs the fast gate.
-      - name: Fast gate
-        if: github.event_name == 'pull_request'
-        shell: pwsh
-        run: ./build.ps1 -Browser
-
-      - name: Full gate
-        if: github.event_name != 'pull_request'
-        shell: pwsh
-        run: ./build.ps1 -Browser -Full
-
-      # The packages the full gate of candidate or of a long-term line's branch built and verified, under the name the release's checks read them by, kept as long as GitHub allows.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: env.KEEPS_PACKAGES == 'true'
-        with:
-          name: packages
-          path: |
-            formaui-net.DOMQL/artifacts/*.tgz
-            formaui-net.DOMQL/artifacts/*.nupkg
-            formaui-net.DOMQL/artifacts/*.snupkg
-          if-no-files-found: error
-          retention-days: 90
+    if: github.event_name == 'schedule' && (needs.plan.outputs.documents == 'true' || needs.plan.outputs.library == 'true')
+    uses: FormaUI/DOMQL/.github/workflows/checks.yml@dev
+    with:
+      commit: ${{ needs.plan.outputs.commit }}
+      documents: ${{ needs.plan.outputs.documents == 'true' }}
+      library: ${{ needs.plan.outputs.library == 'true' }}
 
   # The run's one status, which the rulesets require. A job its condition skips counts as passed, so the gate passes only where every job that ran passed. It runs only where the plan did, so a run that checks nothing costs nothing.
   gate:
     name: Gate
-    needs: [plan, documents, library]
+    needs: [plan, checks, checks-of-dev]
     if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
     runs-on: ubuntu-24.04
     steps:
@@ -260,16 +105,3 @@ jobs:
               throw "The gate failed: $($failed -join ', ') didn't pass."
           }
 
-  # Each part the nightly run failed, filed as an issue labeled nightly, or added to the one open for it, naming the dev commit it checked and the run, through Dev Workflows' nightly-issues.
-  issue:
-    name: Issue
-    needs: [plan, documents, library]
-    if: ${{ !cancelled() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
-    runs-on: ubuntu-24.04
-    permissions:
-      issues: write
-    steps:
-      - uses: AlonSoft-net/Dev-Workflows/actions/nightly-issues@2d091dce8b3253c6362c3b778da231d72c4770bc # v1.0.0-preview.17
-        with:
-          results: ${{ toJSON(needs) }}
-          commit: ${{ needs.plan.outputs.commit }}

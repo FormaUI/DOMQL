@@ -5,28 +5,30 @@ description: How to split a piece of work among agents and land it together, and
 
 # Orchestrating
 
-[Agents](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/agents.md) sets out the rules: the
+[Agents](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/agents.md) sets out the rules: the
 shared work done once, each agent's part, the machine's budget, worktree slots, and how several agents' work lands.
 This skill says how to carry them out with the tooling.
 
 ## Before starting agents
 
-1. **Do the shared work once,** in a worktree slot of your own: the build the agents start from, the baseline run,
-   which records what passes and what fails before anyone changes anything, and the audit, the items to fix, divided
-   among the agents so no two touch the same files.
-2. **Write the rules file once,** in the project's `.sandbox`, such as `.sandbox/<work>/agent-rules.md`, holding what
+1. **Do the shared work once,** in a worktree slot of your own:
+   - the build the agents start from;
+   - the baseline run, which records what passes and what fails before anyone changes anything;
+   - the audit, the items to fix, divided among the agents so no two touch the same files.
+2. **Write the rules file once,** in the project's `.sandbox`, such as `.sandbox/<work>/agent-rules.md`. It holds what
    every agent needs beyond the instructions every session reads:
    - what to read first: the project's skills and design documents for the work, the baseline and the audit, and that
      an audit item may already be fixed;
-   - how to work: the checks each kind of change runs, filtered, and the probe that proves a fix;
+   - how to work: the checks each kind of change runs, filtered, the probe that proves a fix, and the review of the
+     agent's own diff before each commit;
    - commits and the repository: commit by pathspec on the agent's own branch, never push or touch `dev`, `candidate`
      or `main`, stay in its worktree, stop every process it starts and none it didn't;
    - the report: each item with its commits and the forced failure before and after it, the runs, the items found
      already fixed, what was left and why, and any defect outside its items with its evidence.
-3. **Start an agent only where it brings a clear, material benefit,** and no more than two at once, the machine's two
-   run slots, unless the maintainer approves more: agents beyond that wait for a slot rather than speeding anything
-   up, and each reads its context afresh. Brief each at the effort its task's risk warrants, as
-   [Resource efficiency](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/agents.md#resource-efficiency)
+3. **Start an agent only where it brings a clear, material benefit,** and no more than two of your own at once,
+   unless the maintainer approves more. Every session's agents share the machine's three run slots, so more agents
+   wait for a slot rather than speeding anything up, and each reads its context afresh. Brief each at the effort its task's risk warrants, as
+   [Resource efficiency](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/agents.md#resource-efficiency)
    sets out. The integration run goes alone.
 
 ## A brief
@@ -45,27 +47,63 @@ Write the brief for a peer: the problem and the files to read, never the conclus
 
 ## The machine's run slots
 
-Every heavy run takes one of the machine's two run slots, in `~/.dev-workflows/slots`, through the tooling's
-`Invoke-HeavyRun`, so every session of every project counts the same two. `Get-RunSlot` lists which process holds
-each. A slot whose holder ended is free again however it ended.
+Every heavy run takes one of the machine's three run slots, in `~/.dev-workflows/slots`, through the tooling's
+`Invoke-HeavyRun`, or through `Enter-RunSlot` and `Exit-RunSlot` as below, so every session of every project counts the
+same three. `Get-RunSlot` lists which process holds each. A slot whose holder ended is free again however it ended.
 
 ```powershell
 Invoke-HeavyRun { ./build.ps1 }
 Get-RunSlot
 ```
 
+A run that holds its slot across steps of its own, such as a container's, takes it with `Enter-RunSlot` and frees it
+with `Exit-RunSlot` in a `finally`, rather than counting the slots itself. A failed step throws, so nothing goes on
+past it:
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$slot = Enter-RunSlot
+try {
+    docker compose up --detach
+    docker compose run --rm tests
+}
+finally {
+    try { docker compose down }
+    finally { Exit-RunSlot $slot }
+}
+```
+
+A host kept running to serve, such as a development server, holds its slot only while it starts, and frees it before
+it serves. A failed step stops it before it serves, so it never serves an earlier build:
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$slot = Enter-RunSlot
+try {
+    docker compose up --detach --wait
+    dotnet build
+    ./migrate.ps1
+}
+finally {
+    Exit-RunSlot $slot
+}
+dotnet run --no-build
+```
+
 ## Worktree slots
 
-A worktree slot is a long-lived worktree the project keeps under `.sandbox/worktrees/`, with its own build output,
-moved to each agent's branch rather than created afresh, so its build is incremental:
+A worktree slot is a long-lived worktree the project keeps under `.sandbox/worktrees/`, with its own build output.
+It's moved to each agent's branch rather than created afresh, so its build is incremental:
 
 ```powershell
 git worktree add .sandbox/worktrees/agent-1 -b feature/item integration/work   # once
 git -C .sandbox/worktrees/agent-1 switch -C feature/next integration/work      # each later piece of work
 ```
 
-- **One agent to a slot at a time,** and one slot, the gate slot, for snapshots: moved to each commit a gate checks,
-  `git -C .sandbox/worktrees/gate checkout --detach <commit>`.
+- **One agent to a slot at a time,** and one slot, the gate slot, for snapshots. The gate slot is moved to each
+  commit a gate checks: `git -C .sandbox/worktrees/gate checkout --detach <commit>`.
 - **The orchestrator makes and removes the slots.** An agent never removes a worktree or a branch it didn't make.
 
 ## Landing several agents' work
@@ -76,9 +114,16 @@ git -C .sandbox/worktrees/agent-1 switch -C feature/next integration/work      #
    Start-IntegrationBranch -Name preview-28
    ```
 
-2. **Each agent works on a branch of its own** from `integration/<name>`. Once its items pass their checks, it rebases
-   onto the integration branch's tip, resolves its own conflicts, runs its checks again where the rebase changed what
-   they read, and fast-forwards the integration branch to its head:
+2. **Each agent works on a branch of its own** from `integration/<name>`, and reviews its own diff before each
+   commit.
+
+   Where an item is risky, start an independent reviewer on the agent's branch once its checks pass. Brief it as
+   `dev-workflows-verifying` says, and count it toward your two agents at once. Have the agent fix what holds
+   up.
+
+   Once its items pass their affected set and their review, the agent rebases onto the integration branch's tip and
+   resolves its own conflicts. It runs its checks again where the rebase changed what they read, and fast-forwards
+   the integration branch to its head:
 
    ```powershell
    git rebase integration/preview-28
@@ -94,15 +139,18 @@ git -C .sandbox/worktrees/agent-1 switch -C feature/next integration/work      #
    git push origin integration/preview-28
    ```
 
-4. **Land it** once that run passes. The command reads the passing run of the full workflow on the branch's tip from
-   CI, fast-forwards the remote's `dev` to that commit, and removes the branch:
+4. **Land it** once that run passes. The command reads from CI the passing run of the full workflow on the branch's
+   tip, fast-forwards the remote's `dev` to that commit, and removes the branch:
 
    ```powershell
    Complete-IntegrationBranch -Name preview-28 -Workflow full.yml
    ```
 
-   It refuses where the run hasn't passed on the tip, where the pushed branch isn't the local one, or where `dev`
-   moved meanwhile: rebase the integration branch onto `dev`, push it again, and the run repeats.
+   It refuses where a condition fails, and each refusal has its own remedy:
+
+   - where the branch isn't pushed, or the pushed branch isn't the local one, push the branch;
+   - where the full workflow hasn't passed on the tip, wait for the integration run to pass;
+   - where `dev` moved meanwhile, rebase the integration branch onto `dev` and push it again, and the run repeats.
 
 ## When something fails
 
@@ -117,8 +165,8 @@ git -C .sandbox/worktrees/agent-1 switch -C feature/next integration/work      #
 ## As an agent
 
 - Do your items and nothing else, and run only the checks they touch.
-- Take each fix through the loop that runs it in minutes: a branch for the one fix, the smallest probe that shows the
-  bug, the fix proven by it, and the checks the change reaches, within your brief's time budget.
+- Take each fix through the loop that runs it in minutes, within your brief's time budget: a branch for the one fix,
+  the smallest probe that shows the bug, the fix proven by it, and the checks the change reaches.
 - Prove each fix by the failure it removes.
 - Commit each item by pathspec on your own branch once its checks pass.
 - Report a defect outside your items with its evidence, and leave it.

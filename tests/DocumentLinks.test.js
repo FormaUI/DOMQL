@@ -196,27 +196,27 @@ const ownProblemsOf = file => {
     return reportOf(file, found, target => ownProblemOf(file, target));
 };
 
-/** A link into Dev Workflows' documents, by the tag of the release it names. */
+/** A link into Dev-Workflows' documents, by the tag of the release it names. */
 const DEV_WORKFLOWS_ADDRESS = /https:\/\/github\.com\/AlonSoft-net\/Dev-Workflows\/blob\/([^/]+)\//g;
 
-/** An action of Dev Workflows' a workflow calls, by the commit it pins and the release its comment names. */
+/** An action of Dev-Workflows' a workflow calls, by the commit it pins and the release its comment names. */
 const DEV_WORKFLOWS_ACTION = /uses: AlonSoft-net\/Dev-Workflows\/\S+@(\S+) # (\S+)/g;
 
-/** The records of the past, whose entries link into Dev Workflows at the release each was made under. */
+/** The decisions and the changelog, whose links into Dev-Workflows move with each take where a link's sentence states what holds now, and keep their release where it tells what happened or belongs to a superseded decision, as Dev-Workflows' taking a release sets out; the take's review holds them, since no check can tell the cases apart. */
 const RECORDS = new Set(['CHANGELOG.md', join('docs', 'decisions.md')]);
 
-/** The commit a Dev Workflows release's tag names, read from the history of a checkout at that release: the one `DEV_WORKFLOWS_SOURCE` names, or the one the tooling installs, `~/.dev-workflows/<tag>`. */
+/** The commit a Dev-Workflows release's tag names, read from the history of a checkout at that release: the one `DEV_WORKFLOWS_SOURCE` names, or the one the tooling installs, `~/.dev-workflows/<tag>`. */
 const devWorkflowsCommitOf = tag => {
     const checkout = process.env.DEV_WORKFLOWS_SOURCE ? resolve(process.env.DEV_WORKFLOWS_SOURCE) : join(homedir(), '.dev-workflows', tag);
 
     try {
         return execFileSync('git', ['-C', checkout, 'rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     } catch (error) {
-        throw new Error(`Dev Workflows' ${tag} can't be read from ${checkout}, the checkout DEV_WORKFLOWS_SOURCE names or the tooling installs for that release: ${error.stderr?.trim() || 'it holds no such tag'}`, { cause: error });
+        throw new Error(`Dev-Workflows' ${tag} can't be read from ${checkout}, the checkout DEV_WORKFLOWS_SOURCE names or the tooling installs for that release: ${error.stderr?.trim() || 'it holds no such tag'}`, { cause: error });
     }
 };
 
-/** A link into FormaUI Versioning's documents, which Dev Workflows' were, by the tag of the release it names. */
+/** A link into FormaUI Versioning's documents, which Dev-Workflows' were, by the tag of the release it names. */
 const VERSIONING_ADDRESS = /https:\/\/github\.com\/FormaUI\/Versioning\/blob\/([^/]+)\//g;
 
 /** The release of FormaUI Versioning DOMQL followed, which a record of the past links to. */
@@ -236,7 +236,7 @@ describe('the links of DOMQL\'s documents', () => {
         expect(files.filter(file => extname(file) === '.md').flatMap(ownProblemsOf)).toEqual([]);
     });
 
-    it('name one release of Dev Workflows, the one DOMQL follows, outside the records of the past: a document by its tag, and a workflow by the commit its tag names, with the tag beside it', () => {
+    it('name one release of Dev-Workflows, the one DOMQL follows, outside the decisions and the changelog: a document by its tag, and a workflow by the commit its tag names, with the tag beside it', () => {
         const tags = files.filter(file => !RECORDS.has(file)).flatMap(file => [...textOf(file).matchAll(DEV_WORKFLOWS_ADDRESS)].map(([, tag]) => tag));
         const actions = readdirSync(resolve(root, '.github/workflows')).flatMap(name => [...textOf(join('.github/workflows', name)).matchAll(DEV_WORKFLOWS_ACTION)].map(([, commit, tag]) => ({ commit, tag })));
         const [tag] = tags;

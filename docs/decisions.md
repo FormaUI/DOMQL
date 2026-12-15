@@ -1,8 +1,9 @@
 # Decisions
 
-Decisions taken without stopping to ask, kept here so they can be reviewed and reversed.
+Every decision a later session must keep, the maintainer's or a session's own, kept here so it can be reviewed.
 
-- Each entry says what was decided, why, and what was declined.
+- An entry says what was decided, who decided it and when, why, what was turned down, and the maintainer's review once there is one, as [what outlives a session](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/records.md#what-outlives-a-session) sets out. The entries before [D136](#d136) keep the form they were written in.
+- A decision that changes is superseded, never rewritten: its entry stays, and its date line names the entry that replaces it, or the part it replaces.
 - A rule a decision settles is stated in the [specification](../spec/README.md) or the [design](domql-design.md) too.
 - Ideas considered and not adopted, with the measurements that decided them, are the design's [decisions not taken](domql-design.md#decisions-not-taken).
 
@@ -1632,7 +1633,7 @@ Each entry is one of three kinds:
 
 ## D107 — DOMQL releases by FormaUI Versioning's path
 
-*November 5, 2026*
+*November 5, 2026, its promotion replaced by the release command, and `main`'s `Promotion` check by the rule that only the admins update `main`, by [D136](#d136)*
 
 - **Kind:** Process, approved.
 - **Decision:** DOMQL follows [FormaUI Versioning `v1.0.0-preview.1`](https://github.com/FormaUI/Versioning/blob/v1.0.0-preview.1/README.md) for its branches, commits, releases and packages, as it does for its stages ([D106](#d106)). [Contributing](../CONTRIBUTING.md#versions-and-releases) states what the rules leave to DOMQL.
@@ -1918,7 +1919,7 @@ Each entry is one of three kinds:
 
 ## D122 — DOMQL follows Dev Workflows
 
-*December 5, 2026*
+*December 5, 2026, its cancelling of a run in progress set by [D136](#d136)*
 
 - **Kind:** Process, approved.
 - **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.8`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.8/README.md), which FormaUI Versioning became, in place of Versioning's `v1.0.0-preview.1` ([D106](#d106), [D107](#d107)). [Contributing](../CONTRIBUTING.md#versions-and-releases) states what its rules leave to DOMQL.
@@ -1938,7 +1939,7 @@ Each entry is one of three kinds:
 
 ## D123 — DOMQL follows Dev Workflows' preview.9, and CI runs on four occasions
 
-*December 5, 2026, its nightly issues filed through Dev Workflows' action by [D124](#d124)*
+*December 5, 2026, its nightly issues filed through Dev Workflows' action by [D124](#d124), and its rule for a decision's links replaced by [D136](#d136)*
 
 - **Kind:** Process, approved.
 - **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.9`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.9/README.md) in place of its `v1.0.0-preview.8` ([D122](#d122)).
@@ -1952,7 +1953,7 @@ Each entry is one of three kinds:
 
 ## D124 — DOMQL takes Dev Workflows' preview.11
 
-*December 8, 2026*
+*December 8, 2026, its nightly issues replaced by the CI watcher's reports, and the schedule's concurrency group by each event's own, by [D136](#d136)*
 
 - **Kind:** Process, approved.
 - **Decision:** DOMQL follows [Dev Workflows `v1.0.0-preview.11`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.11/README.md) in place of its `v1.0.0-preview.9` ([D123](#d123)), and takes `v1.0.0-preview.10`'s changes with it.
@@ -2083,6 +2084,25 @@ Each entry is one of three kinds:
 *December 11, 2026*
 
 - **Kind:** Process, approved.
-- **Decision:** a commit's scope names the area of DOMQL the change belongs to, in DOMQL's own vocabulary, as `watches`, and is left out where the change spans DOMQL, as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-preview.17/docs/commits.md) set out. The commits Dev Workflows' commands make follow the same rule.
+- **Decision:** a commit's scope names the area of DOMQL the change belongs to, in DOMQL's own vocabulary, as `watches`, and is left out where the change spans DOMQL, as [Dev Workflows' commits](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/commits.md) set out. The commits Dev Workflows' commands make follow the same rule.
 - **Why:** The owner's call: Dev Workflows changes only in ways that serve every project alike, so its commands write commits by its own rule. A scope that names the whole project departs from that rule in every commit, and tells a reader nothing the repository doesn't.
 - **Declined:** Keeping the scope `domql` on every commit, with the commits Dev Workflows' commands make as exceptions.
+
+<a id="d136"></a>
+
+## D136 — DOMQL takes Dev-Workflows 1.0.0-rc.1
+
+*December 15, 2026, by the maintainer*
+
+- **Kind:** Process, approved: the maintainer had every project take the release whole.
+- **Decision:** DOMQL follows [Dev-Workflows `v1.0.0-rc.1`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md) in place of its `v1.0.0-preview.17` ([D132](#d132)), migrating as each release between them says, in one commit, after `checks.yml` landed in a commit of its own. It carries `v1.0.0-preview.27`'s rules, skills, tooling and rulesets, with its own version labels.
+  - **Releases.** A release is the candidate's commit DOMQL's known consumers tested, which the [release command](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md#the-release-command) moves `main` to and tags, with no promotion pull request. `ci.yml`'s run on a push to `candidate` keeps a record of the commit, the version it declares and each package's digest, through `actions/gate-record` run in DOMQL's checkout, and the release command and the release check hold the release to it. It replaces [D107](#d107)'s promotion and `main`'s `Promotion` check: `promotion.yml` is removed, and the ruleset named Promotion, applied with the release's definitions once the take lands, lets only the admins update `main`.
+  - **The checks.** `ci.yml`'s documents and library jobs moved into `checks.yml`, which `ci.yml` calls with the commit and the parts that run: at its own commit, and on the nightly run at `dev`, so the nightly run takes `dev`'s checks as `dev` holds them when the run starts. `checks.yml` landed on `dev` before the `ci.yml` that calls it, since GitHub loads a called workflow even where its job is skipped.
+  - **CI's reports.** Dev-Workflows' [CI watcher](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/README.md#the-ci-watcher), which `dev-workflows.json` turns on, reports a failed run once, naming its failed jobs, in an issue labeled `ci-watch`, so the nightly run files no issue of its own, in place of [D124](#d124)'s `nightly-issues`.
+  - **Concurrency.** A run cancels only the run in progress of the same event on the same ref, `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`, so a run dispatched on `candidate` leaves the push run the release needs to finish. It replaces [D122](#d122)'s rule that a newer run on a ref cancels the one in progress, and [D124](#d124)'s concurrency group of the schedule's own, since the event's name sets the schedule's runs apart.
+  - **Links.** A link in a decision or a changelog entry moves with each take where its sentence states what holds now, and keeps its release where it tells what happened or belongs to a superseded decision, as [taking a release](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/requests.md#taking-a-release) sets out, in place of [D123](#d123)'s record of the past at the release it was made under. The link test holds every other link to the release DOMQL follows, and the take's review holds those in the decisions and the changelog.
+  - **The name** is written Dev-Workflows, with its hyphen, in every document but the decision record's entries before this one, which keep the name as they wrote it.
+- **Why:** The maintainer's call: every project takes `1.0.0-rc.1` whole, in one commit. Dev-Workflows' release holds a DOMQL release to the commit its consumers tested and the packages its gate built, by digest, and the releases between carry what that builds on: the checks taken from `dev`, the watcher's reports, and the concurrency that lets a release's push run finish. Dev-Workflows' rule now decides a link in a decision or a changelog entry by its sentence, which replaces [D123](#d123)'s rule.
+- **Declined:**
+  - Taking `v1.0.0-preview.18` to `v1.0.0-rc.1` one at a time: each would be a change of its own, and DOMQL needed none of them before this one.
+  - Keeping `actions/nightly-issues` beside the watcher, which would report each nightly failure twice.
