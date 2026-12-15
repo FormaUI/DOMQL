@@ -16,6 +16,8 @@ A run that passes ends by writing each step's time and its own, which CI adds to
 
 DOMQL builds against Nexo's npm package, at the release package.json declares and the lock installs. Set NEXO_SOURCE to a Nexo checkout to build against that checkout's working tree instead, linked in the package's place, for a change made in both repositories. The link test reads Nexo's documents at the release's tag from Nexo's checkout: the one NEXO_SOURCE names, or formaui-net.Nexo beside this one, fetching the tag where the checkout lacks it.
 
+The link test also reads the commit the tag of the release CLAUDE.md names, which the workflows pin Dev-Workflows' actions to, from a checkout of Dev-Workflows at that release: the one DEV_WORKFLOWS_SOURCE names, or ~/.dev-workflows/<tag>, which the tooling installs. Where that checkout is missing, the build stops before it restores or tests anything, and says how to clone it. Where the checkout lacks the tag, the build fetches it.
+
 .EXAMPLE
 ./build.ps1 -Clean
 
@@ -34,6 +36,8 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+# Each native command's exit code is checked where it runs, so one that fails is never thrown for first.
+$PSNativeCommandUseErrorActionPreference = $false
 
 $root = $PSScriptRoot
 $nuget = Join-Path $root 'nuget'
@@ -42,7 +46,11 @@ $tests = Join-Path $root 'tests'
 $artifacts = Join-Path $root 'artifacts'
 $nodeModules = Join-Path $root 'node_modules'
 $nexoInstalled = Join-Path $nodeModules '@formaui-net' 'nexo'
-$nexoCheckout = if ($env:NEXO_SOURCE) { (Resolve-Path -LiteralPath $env:NEXO_SOURCE).Path } else { Join-Path (Split-Path $root -Parent) 'formaui-net.Nexo' }
+$nexoCheckout = if ($env:NEXO_SOURCE) { (Resolve-Path -LiteralPath $env:NEXO_SOURCE).ProviderPath } else { Join-Path (Split-Path $root -Parent) 'formaui-net.Nexo' }
+# The link test resolves a relative path against tests/, so it is given the absolute one.
+if ($env:NEXO_SOURCE) {
+    $env:NEXO_SOURCE = $nexoCheckout
+}
 
 # Each step's time, written as a run that passes ends, so a change to the gate is measured step by step.
 $stepTimes = [System.Collections.Generic.List[object]]::new()
@@ -104,6 +112,30 @@ if ($Clean) {
     }
 }
 
+# The link test reads, from a Dev-Workflows checkout at the release CLAUDE.md names, the commit that release's tag names, which the workflows pin Dev-Workflows' actions to: the checkout DEV_WORKFLOWS_SOURCE names, or the one the tooling installs for that release. The test resolves a relative path against tests/, so it is given the absolute one.
+Start-Step "Preparing Dev-Workflows' checkout"
+$devWorkflowsTag = [regex]::Match((Get-Content (Join-Path $root 'CLAUDE.md') -Raw), 'https://github\.com/AlonSoft-net/Dev-Workflows/blob/([^/]+)/').Groups[1].Value
+if (-not $devWorkflowsTag) {
+    throw "CLAUDE.md links to no release of Dev-Workflows, whose tag the link test reads the workflows' pins from."
+}
+
+$devWorkflowsCheckout = if ($env:DEV_WORKFLOWS_SOURCE) { [System.IO.Path]::GetFullPath($env:DEV_WORKFLOWS_SOURCE, $PWD.ProviderPath) } else { Join-Path $HOME '.dev-workflows' $devWorkflowsTag }
+if ($env:DEV_WORKFLOWS_SOURCE) {
+    $env:DEV_WORKFLOWS_SOURCE = $devWorkflowsCheckout
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $devWorkflowsCheckout '.git'))) {
+    throw "The link test reads Dev-Workflows' $devWorkflowsTag from a Git checkout at $devWorkflowsCheckout, and there is none there; clone it with 'git clone --branch $devWorkflowsTag https://github.com/AlonSoft-net/Dev-Workflows.git $devWorkflowsCheckout', or set DEV_WORKFLOWS_SOURCE to a checkout."
+}
+
+git -C $devWorkflowsCheckout cat-file -e "refs/tags/$devWorkflowsTag^{commit}" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    git -C $devWorkflowsCheckout fetch origin "refs/tags/${devWorkflowsTag}:refs/tags/${devWorkflowsTag}"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Dev-Workflows' checkout at $devWorkflowsCheckout does not have the tag $devWorkflowsTag, and fetching it failed."
+    }
+}
+
 # Nexo as DOMQL builds against it: the npm package the lock installs, or, with NEXO_SOURCE set, a link in its place to that checkout's working tree. An installation that is neither is made again.
 Start-Step "Checking Nexo's installation"
 $installed = Get-Item -LiteralPath $nexoInstalled -Force -ErrorAction SilentlyContinue
@@ -142,7 +174,7 @@ if ($env:NEXO_SOURCE -and -not $linkedToSource) {
 }
 
 # DOMQL's documents link to Nexo's at the release's tag, which the link test reads from Nexo's checkout.
-if (-not (Test-Path (Join-Path $nexoCheckout '.git'))) {
+if (-not (Test-Path -LiteralPath (Join-Path $nexoCheckout '.git'))) {
     throw "DOMQL's documents link to Nexo's at $nexoTag, which the link test reads from a checkout of Nexo at $nexoCheckout; clone Nexo there, or set NEXO_SOURCE to a checkout."
 }
 
