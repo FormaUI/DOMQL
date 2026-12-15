@@ -5,6 +5,15 @@ Each release of DOMQL's packages, newest first. The npm package `@formaui-net/do
 - **An entry is dated when its release is cut,** and reads *Unreleased* until then. [Cutting a release](CONTRIBUTING.md#cut-a-release) tags its commit, and its packages are published from that tag.
 - **A change a caller can notice** is listed in the newest entry while it is unreleased. Once it is released, the change opens the next version's entry, and the sources declare that version in the same commit.
 
+<a id="v1-0-0-preview-6"></a>
+
+## `1.0.0-preview.6`
+
+*Unreleased · specification `1.0.0-preview.3` · Nexo language `1.0.0-preview.3` · definition format 38*
+
+- Runs on Nexo's language `1.0.0-preview.3` from Nexo's release `1.0.0-preview.5`, on which its own module's manifest is made. npm installs Nexo's `1.0.0-preview.5` beside the npm package's `1.0.0-preview.5`, whose manifest was made on Nexo's `1.0.0-preview.4`, so that package checks DOMQL's module at every start. Beside Nexo's `1.0.0-preview.5`, this release skips those checks again.
+- A host's manifest made on Nexo's `1.0.0-preview.4` is read as another implementation's: every module given it is checked and every query resolved. `domql.prepare` makes one with the NuGet package's `1.0.0-preview.4` and `1.0.0-preview.5`, and with the npm package beside Nexo's `1.0.0-preview.4`. Prepare it again in the host's build, as [preparing ahead of time](spec/vocabulary.md#extension-modules-manifests) sets out.
+
 <a id="v1-0-0-preview-5"></a>
 
 ## `1.0.0-preview.5`

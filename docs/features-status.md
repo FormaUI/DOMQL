@@ -10,7 +10,7 @@
 | Nexo language | `1.0.0-preview.3` | `1.0.0-preview.3` |
 | Definition format | 38 | 38 |
 
-- **The language DOMQL runs on.** DOMQL follows Nexo's language `1.0.0-preview.3`, which Nexo's release `1.0.0-preview.4` carries, the version of Nexo's npm package DOMQL installs, as [D108](decisions.md#d108), [D109](decisions.md#d109) and [D114](decisions.md#d114) record, and its documents link to [Nexo's documents at that tag](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/spec/README.md), moving with the pin. The language was called Lexica before the [migration](#migration-to-nexo).
+- **The language DOMQL runs on.** DOMQL follows Nexo's language `1.0.0-preview.3`, which Nexo's release `1.0.0-preview.5` carries, the version of Nexo's npm package DOMQL installs, as [D108](decisions.md#d108), [D109](decisions.md#d109), [D114](decisions.md#d114) and [D137](decisions.md#d137) record, and its documents link to [Nexo's documents at that tag](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/spec/README.md), moving with the pin. The language was called Lexica before the [migration](#migration-to-nexo).
 - **Packages.** The bundle and type declarations are built, with Nexo bundled inside `domql.js`. The npm package holds DOMQL's sources, which import Nexo's package, and the NuGet package the bundle. Both carry the runtime version, and `release.yml` publishes each from a release's tag: the NuGet package from `1.0.0-preview.1`, and the npm package from `1.0.0-preview.2`.
 - **The C# half** is implemented: a [connection](../spec/connections.md) carries DOMQL's operations across a boundary, as [D118](decisions.md#d118) records, and [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET), a project of its own, is DOMQL's host of one for .NET applications, as [D120](decisions.md#d120) records.
 
@@ -24,7 +24,7 @@ The [specification](../spec/README.md) defines the contract, and the [design](do
 | --- | --- |
 | [The C# half](#the-c-half) | Implemented |
 | [Planned capabilities](#planned-capabilities) | Each implemented or declined |
-| [Release](#release) | Done: `1.0.0-preview.5`, on the specification `1.0.0-preview.3`, is released |
+| [Release](#release) | `1.0.0-preview.5` is released; `1.0.0-preview.6`, on Nexo's `1.0.0-preview.5`, is unreleased |
 | [What 1.0 requires](#what-1-0-requires) | Six requirements, three met |
 
 - **A specification version collects the changes between two releases.** A change to DOMQL's contract joins the [version history](../VERSION-HISTORY.md)'s newest entry while it reads *Unreleased*, and opens the next version's entry once it is released, as [D79](decisions.md#d79) records.
@@ -146,9 +146,9 @@ DOMQL moved from Lexica at `0e98b3e`, language `1.0.0-alpha.33`, to Nexo's langu
 - **One pin.** The migration was planned in checkpoints, each on a Nexo commit pinned as Nexo's work landed. Nexo reached its beta first, and its checklists describe the beta, so DOMQL moved to the beta at one pin, its checkpoints the order of the work, and passed its gate once on the beta: pinning a commit for each checkpoint would have meant writing against interfaces Nexo had already changed again.
 - **Imports.** DOMQL supplies its own module, `Domql`, as every query's import, and a query writes its other imports. An application configures no imports of its own, so a query's text means the same whatever was configured, as [D4](decisions.md#d4) records.
 - **Errors.** DOMQL's own conditions take `DOMQL` codes, catalogued in [errors](../spec/errors.md), bounded to the conditions it reports today; an error of Nexo's passing through DOMQL keeps its own code.
-- **Module errors.** A module error of DOMQL's own, as its dispatch table's refusals are, is built with `NexoError.module`, which Nexo declared for its hosts in language `1.0.0-beta.2` for DOMQL's migration, as its [decisions](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/decisions.md#d29) record.
-- **Host calls on a receiver of unknown type.** What such a call requests is read from the candidates Nexo answers for it, every declaration that takes the call as it is written, which Nexo answers from language `1.0.0-beta.3` for DOMQL, as its [decisions](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/decisions.md#d30) record. DOMQL read them from an index of its own before, which counted host calls a query could not reach.
-- **What the migration found in Nexo since,** fixed in Nexo's languages `1.0.0-beta.4` to `1.0.0-beta.8`, as its [decisions](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/decisions.md#d31) record: a host call on a value of `Any` is refused as Nexo resolves it, where DOMQL refused it as a value to evaluate; a module's own type named `Pair` is named by that name in its declarations; `@Domql` standing alone gives `~Domql`; a watch made stale by a module recognizing values compares within each value's tolerance, as Nexo keeps origins across resolutions of one definition; and a member read through a value of `Any` is compared within the tolerance it declares.
+- **Module errors.** A module error of DOMQL's own, as its dispatch table's refusals are, is built with `NexoError.module`, which Nexo declared for its hosts in language `1.0.0-beta.2` for DOMQL's migration, as its [decisions](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/docs/decisions.md#d29) record.
+- **Host calls on a receiver of unknown type.** What such a call requests is read from the candidates Nexo answers for it, every declaration that takes the call as it is written, which Nexo answers from language `1.0.0-beta.3` for DOMQL, as its [decisions](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/docs/decisions.md#d30) record. DOMQL read them from an index of its own before, which counted host calls a query could not reach.
+- **What the migration found in Nexo since,** fixed in Nexo's languages `1.0.0-beta.4` to `1.0.0-beta.8`, as its [decisions](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/docs/decisions.md#d31) record: a host call on a value of `Any` is refused as Nexo resolves it, where DOMQL refused it as a value to evaluate; a module's own type named `Pair` is named by that name in its declarations; `@Domql` standing alone gives `~Domql`; a watch made stale by a module recognizing values compares within each value's tolerance, as Nexo keeps origins across resolutions of one definition; and a member read through a value of `Any` is compared within the tolerance it declares.
 
 Contracts: [Queries](../spec/queries.md), [types](../spec/vocabulary.md#vocabulary-types), [extension modules](../spec/vocabulary.md#extension-modules), [results](../spec/results.md), [errors](../spec/errors.md).
 
@@ -276,7 +276,7 @@ Its second, `1.0.0-preview.2`, is released, tagged `v1.0.0-preview.2`, and `rele
 
 ### Consuming the language
 
-**Current:** DOMQL depends on Nexo's npm package, `@formaui-net/nexo`, from `1.0.0-preview.4`, the release its lock installs and its tests run against, as [D109](decisions.md#d109) records; with `NEXO_SOURCE` naming a Nexo checkout, the build links that checkout's working tree in the package's place. CI checks Nexo out at the release's tag, whose documents the link test reads. It imports the language's entry point alone, and bundles it into `domql.js`. The language's tests that run through DOMQL's entry point are DOMQL's integration tests.
+**Current:** DOMQL depends on Nexo's npm package, `@formaui-net/nexo`, from `1.0.0-preview.5`, the release its lock installs and its tests run against, as [D109](decisions.md#d109) and [D137](decisions.md#d137) record; with `NEXO_SOURCE` naming a Nexo checkout, the build links that checkout's working tree in the package's place. CI checks Nexo out at the release's tag, whose documents the link test reads. It imports the language's entry point alone, and bundles it into `domql.js`. The language's tests that run through DOMQL's entry point are DOMQL's integration tests.
 
 **Remaining:**
 
@@ -284,7 +284,7 @@ Its second, `1.0.0-preview.2`, is released, tagged `v1.0.0-preview.2`, and `rele
 2. Write the NuGet bundle with `../nexo/nexo.js` as an import, rather than carrying the language inside, as the npm package's sources import `@formaui-net/nexo`.
 3. Have the gate check that DOMQL's packages depend on Nexo's and Nexo's on nothing of DOMQL's.
 
-Nexo's packages are published from its `1.0.0-preview.1`, as its [release](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/features-status.md#release) records.
+Nexo's packages are published from its `1.0.0-preview.1`, as its [release](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/docs/features-status.md#release) records.
 
 ### Packages
 
@@ -321,7 +321,7 @@ Nexo's packages are published from its `1.0.0-preview.1`, as its [release](https
 
 | Requirement | Why | State |
 | --- | --- | --- |
-| **Nexo's 1.0.** DOMQL runs on Nexo's 1.0, from its published packages. | DOMQL's contract holds the language its queries are written in, so it promises no more than Nexo does. | Nexo is in its preview, at `1.0.0-preview.4`, as [what Nexo's 1.0 requires](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/features-status.md#what-1-0-requires) sets out. |
+| **Nexo's 1.0.** DOMQL runs on Nexo's 1.0, from its published packages. | DOMQL's contract holds the language its queries are written in, so it promises no more than Nexo does. | Nexo is in its preview, at `1.0.0-preview.5`, as [what Nexo's 1.0 requires](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/docs/features-status.md#what-1-0-requires) sets out. |
 | **Contracts settled.** No decision is open, and each [deferred](#deferred) item and [decision not taken](domql-design.md#decisions-not-taken) is shown to land without a break. | What may still change after 1.0 must be able to change compatibly. | Holds: no decision is open, and each [deferred](#deferred) item and [decision not taken](domql-design.md#decisions-not-taken) lands as an addition or within the implementation. A watch's promise to evaluate its whole query each time was the one that would have made evaluating less a break; [what an evaluation gives](../spec/watches.md#watching-what-an-evaluation-gives) now leaves it to DOMQL. |
 | **The C# half decided.** It is designed, or decided to follow 1.0 as an addition. | A .NET application may need it to drive DOMQL. | Holds: the connection is implemented, as [D118](decisions.md#d118) records, and [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET) hosts it for .NET applications, as [D120](decisions.md#d120) records. |
 | **Published.** DOMQL's packages are on npm and NuGet, tested as consumers install them. | A caller pins a release it can install. | Holds: the NuGet package is published from `1.0.0-preview.1` and the npm package from `1.0.0-preview.2`, each verified as consumers install it before its release. |
@@ -346,7 +346,7 @@ This work is separate from the plan above. No order is assigned here.
 
 | Work | Status | Remaining |
 | --- | --- | --- |
-| Editor tooling | Waits for Nexo's design | Nexo's, through its syntax tree, in its [tooling](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.4/docs/features-status.md#tooling), which waits for its design |
+| Editor tooling | Waits for Nexo's design | Nexo's, through its syntax tree, in its [tooling](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/docs/features-status.md#tooling), which waits for its design |
 | A Linux tier on the development machine | Planned | A container image holding Node 24, PowerShell, the .NET SDK `nuget/global.json` pins and the browsers' system libraries, and a command that runs `./build.ps1 -Browser` in it on the working tree, so a failure only Linux shows is found before CI, as [platforms](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/verification.md#platforms) sets out |
 | The runs' budgets | Planned | Each gate's disk and memory measured on CI's runner, stated in [contributing](../CONTRIBUTING.md#versions-and-releases), and a run checked against them, so a run that outgrows CI's runner fails on the development machine first, as [resources](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/verification.md#resources) sets out |
 | Deadlines that guard a stall alone | Planned | The unit tests' deadlines decide whether a test was fast enough, which [determinism](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/verification.md#determinism) counts as a bug: vitest's defaults, 5 s for a test and 10 s for a hook, and the 30 s the TypeScript caller's test sets. On a loaded machine the gate failed by them alone, in `Declarations.test.js`, `DocumentExamples.test.js`, `DocumentLinks.test.js`, `PackageReadme.test.js`, `connections/Connection.test.js`, `dom/Behaviors.test.js`, `dom/BrowserExecutionImplementations.test.js`, `dom/DomqlQuery.test.js`, `dom/ExecutionHandle.test.js`, `dom/FrameSchedule.test.js`, `dom/MutationObservers.test.js` and `dom/OwnedWrites.test.js`, which pass alone. It needs each deadline set well past the slowest run that finishes, so it ends only a run that stopped making progress, proven by a stall planted and caught |
