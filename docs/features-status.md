@@ -271,6 +271,8 @@ DOMQL releases as [cutting a release](../CONTRIBUTING.md#cut-a-release) sets out
 
 Its second, `1.0.0-preview.2`, is released, tagged `v1.0.0-preview.2`, and `release.yml` publishes its npm package beside the NuGet package, as [D110](decisions.md#d110) records. npm's trusted publisher names the same repository, workflow and environment, and allows `npm publish`. A deprecated placeholder, `@formaui-net/domql@0.0.0`, holds npm's `latest` dist-tag until 1.0, as Nexo's does, since npm takes a trusted publisher only for a package it holds. Its third, `1.0.0-preview.3`, whose npm package changes only the README it carries, is released, tagged `v1.0.0-preview.3`, and published the same way, and so are its fourth, `1.0.0-preview.4`, on the specification `1.0.0-preview.2` and Nexo's `1.0.0-preview.4`, and its fifth, `1.0.0-preview.5`, on the specification `1.0.0-preview.3`.
 
+DOMQL follows Dev-Workflows `1.0.0-rc.1`, and takes `1.0.0-rc.3` once it's released, as [D138](decisions.md#d138) records. A DOMQL release cut before then takes `1.0.0-rc.2` first, whose candidate and release commands run none of the clone's git hooks.
+
 <a id="consuming-lexica"></a>
 <a id="consuming-nexo"></a>
 

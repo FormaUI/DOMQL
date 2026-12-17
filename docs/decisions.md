@@ -2123,3 +2123,19 @@ Each entry is one of three kinds:
 - **Declined:**
   - Staying on `1.0.0-preview.4` until a Nexo release carries something DOMQL needs. DOMQL's npm package would check its own module at every start meanwhile.
   - Pinning Nexo exactly, `1.0.0-preview.5`, which would keep the manifest current. A package of DOMQL's names the lowest Nexo version it works with, as [contributing](../CONTRIBUTING.md#versions-and-releases) sets out, and npm would install a second Nexo beside a host's own, each with its own `NexoError`, which [D110](#d110) declined.
+
+<a id="d138"></a>
+
+## D138 — DOMQL takes Dev-Workflows 1.0.0-rc.3, not 1.0.0-rc.2
+
+*December 17, 2026, by the maintainer*
+
+- **Kind:** Process, approved: the maintainer chose the release Nexo, DOMQL and DOMQL.NET take next.
+- **Decision:** DOMQL stays on Dev-Workflows `1.0.0-rc.1`, which [D136](#d136) took, until `1.0.0-rc.3` is released, then takes `1.0.0-rc.3` whole, in one commit. A DOMQL release cut before then takes `1.0.0-rc.2` first. DOMQL leaves `1.0.0-rc.3`'s per-package versions off, so its two packages keep the runtime version, as the [changelog](../CHANGELOG.md) states.
+- **Why:**
+  - `1.0.0-rc.2` fixes a security flaw in what DOMQL uses: on `1.0.0-rc.1`, the candidate and release commands run the git hooks the clone configures, its fsmonitor hook included. A project takes a release that fixes such a flaw, as [taking a release](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.1/docs/requests.md#taking-a-release) sets out. The flaw matters only while a release is cut, and none is pending.
+  - `1.0.0-rc.3` carries the same fix, so one take serves both releases.
+  - Per-package versions publish only the packages a release changed, so one of DOMQL's packages could move to a version the other never carries.
+- **Declined:**
+  - Taking `1.0.0-rc.2` now, and `1.0.0-rc.3` again soon after.
+  - Turning per-package versions on, which would break the rule that both packages carry the runtime version.
