@@ -2,5 +2,15 @@
     "watcher": {
         "schedules": [{ "workflow": "ci.yml", "period": "1d" }]
     },
-    "sdkTaker": {}
+    "sdkTaker": {},
+    "release": {
+        "gateWorkflow": "ci.yml",
+        "versionCommand": "[regex]::Match((Get-Content src/Versions.mjs -Raw), \"runtime = '([^']+)'\").Groups[1].Value",
+        "runner": "ubuntu-24.04",
+        "packagesArtifact": "packages",
+        "name": "DOMQL",
+        "environment": "release",
+        "nugetUser": "soyeyalon",
+        "timeoutMinutes": 60
+    }
 }

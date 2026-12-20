@@ -1,113 +1,91 @@
+# Dev-Workflows v1.0.0-rc.3's release workflow, rendered from dev-workflows.json's release by the install command. The
+# release command and the release check hold this file to the template, so it changes through the template alone.
 name: Release
 
-# A release tag's push: the release check of the Dev-Workflows release DOMQL follows, then the packages candidate's full gate built, attached to the tag's GitHub release with their digests, and published from there to nuget.org and npm through trusted publishing. A run that fails runs again for the same tag, publishing what each feed lacks.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version whose packages fill the destination, such as 1.2.0.
+        required: true
+      configuration-commit:
+        description: The full SHA of the candidate commit whose dev-workflows.json lists the destination.
+        required: true
+      destination:
+        description: The address of the destination the fill puts the release's packages at.
+        required: true
 
 permissions:
   contents: read
+  actions: read
 
-# A run for the tag waits for the one in progress and never cancels it, so neither feed is left holding part of a release.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-
-# Each action is pinned to the commit of the release named in its comment.
 jobs:
   release:
     name: Release
-    runs-on: ubuntu-24.04
-    # Only a v* tag deploys to the release environment, and the feed's trusted-publishing policy names it, so only a release tag's run publishes.
-    environment: release
+    if: github.event_name == 'push'
+    runs-on: 'ubuntu-24.04'
+    timeout-minutes: 60
+    environment: 'release'
+    concurrency:
+      group: dev-workflows-publish
+      queue: max
     permissions:
       contents: write
       actions: read
       id-token: write
     steps:
-      # The whole history, so the check finds the tag's commit in main's.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-
-      # The runtime version src/Versions.mjs declares, which the package carries.
       - id: check
-        uses: AlonSoft-net/Dev-Workflows/actions/release-check@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
+        uses: AlonSoft-net/Dev-Workflows/actions/release-check@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
         with:
-          gate-workflow: ci.yml
-          version-command: >-
-            [regex]::Match((Get-Content src/Versions.mjs -Raw), "runtime = '([^']+)'").Groups[1].Value
-          packages-artifact: packages
-
-      # npm's dist-tag for the version's stage: beta, preview or rc for a pre-release of that stage, and latest for a release. Any other pre-release fails here, before anything is published, since npm would take it as latest.
-      - id: dist-tag
-        name: Read npm's dist-tag
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.check.outputs.version }}
-        run: |
-          if ($env:VERSION -cmatch '-(beta|preview|rc)\.') {
-              $tag = $Matches[1]
-          }
-          elseif (-not $env:VERSION.Contains('-')) {
-              $tag = 'latest'
-          }
-          else {
-              throw "DOMQL $env:VERSION is a pre-release npm has no dist-tag for: only a beta, a preview or a release candidate has one."
-          }
-          "tag=$tag" >> $env:GITHUB_OUTPUT
-
+          gate-workflow: 'ci.yml'
+          version-command: '[regex]::Match((Get-Content src/Versions.mjs -Raw), "runtime = ''([^'']+)''").Groups[1].Value'
+          packages-artifact: 'packages'
       - id: packages
-        uses: AlonSoft-net/Dev-Workflows/actions/release-packages@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
+        uses: AlonSoft-net/Dev-Workflows/actions/release-packages@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
         with:
           gate-run-id: ${{ steps.check.outputs.gate-run-id }}
-          packages-artifact: packages
-          name: DOMQL
-
-      # Node's npm, 11.5.1 or later, which trusted publishing needs.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          packages-artifact: 'packages'
+          name: 'DOMQL'
+          versioning: ${{ steps.check.outputs.versioning }}
+      - uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
         with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
+          directory: ${{ steps.packages.outputs.directory }}
+          versioning: ${{ steps.check.outputs.versioning }}
+          destinations: 'https://api.nuget.org/v3/index.json https://registry.npmjs.org/'
 
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+  fill:
+    name: Fill
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: 'ubuntu-24.04'
+    timeout-minutes: 60
+    environment: 'release'
+    concurrency:
+      group: dev-workflows-publish
+      queue: max
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          global-json-file: nuget/global.json
-
-      # A short-lived nuget.org key, for the account NUGET_USER names, whose trusted-publishing policy names this workflow.
-      - id: nuget
-        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+          fetch-depth: 0
+      - id: fill
+        uses: AlonSoft-net/Dev-Workflows/actions/fill-check@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
         with:
-          user: ${{ vars.NUGET_USER }}
-
-      # The package and its symbols, past a version nuget.org holds already.
-      - name: Publish to nuget.org
-        shell: pwsh
-        env:
-          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
-          PACKAGES: ${{ steps.packages.outputs.directory }}
-          VERSION: ${{ steps.check.outputs.version }}
-        run: |
-          dotnet nuget push (Join-Path $env:PACKAGES "formaui-net.DOMQL.$env:VERSION.nupkg") --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
-          if ($LASTEXITCODE -ne 0) {
-              throw 'Publishing to nuget.org failed.'
-          }
-
-      # The npm package, under the dist-tag of its stage, past a version npm holds already; trusted publishing records its provenance. It depends on Nexo's npm package, which Nexo's own release published.
-      - name: Publish to npm
-        shell: pwsh
-        env:
-          PACKAGES: ${{ steps.packages.outputs.directory }}
-          VERSION: ${{ steps.check.outputs.version }}
-          DIST_TAG: ${{ steps.dist-tag.outputs.tag }}
-        run: |
-          $held = npm view "@formaui-net/domql@$env:VERSION" version 2>$null
-          if ($held -eq $env:VERSION) {
-              Write-Host "npm holds @formaui-net/domql $env:VERSION already."
-              exit 0
-          }
-
-          npm publish (Join-Path $env:PACKAGES "formaui-net-domql-$env:VERSION.tgz") --tag $env:DIST_TAG --access public
-          if ($LASTEXITCODE -ne 0) {
-              throw 'Publishing to npm failed.'
-          }
+          version: ${{ inputs.version }}
+          configuration-commit: ${{ inputs.configuration-commit }}
+          destination: ${{ inputs.destination }}
+      - uses: AlonSoft-net/Dev-Workflows/actions/publish-packages@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        with:
+          directory: ${{ steps.fill.outputs.directory }}
+          versioning: ${{ steps.fill.outputs.versioning }}
+          destination: ${{ inputs.destination }}
+          configuration-commit: ${{ steps.fill.outputs.configuration-commit }}
+          registry-credentials: ${{ secrets.DEV_WORKFLOWS_REGISTRY_CREDENTIALS }}

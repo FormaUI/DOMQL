@@ -197,7 +197,7 @@ jobs:
           retention-days: 90
 
       # The record of the commit the run checked, the version it declares and each package the run keeps, by name and digest, which the release command and the release check read. It runs in DOMQL's checkout, whose artifacts/ holds the packages the run keeps alone.
-      - uses: AlonSoft-net/Dev-Workflows/actions/gate-record@352797333fe53bfc362715c841d90f207c9d8449 # v1.0.0-rc.1
+      - uses: AlonSoft-net/Dev-Workflows/actions/gate-record@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
         if: env.KEEPS_PACKAGES == 'true'
         with:
           path: formaui-net.DOMQL
