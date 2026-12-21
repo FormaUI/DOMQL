@@ -2144,7 +2144,7 @@ Each entry is one of three kinds:
 
 ## D139 — DOMQL takes Dev-Workflows 1.0.0-rc.3
 
-*December 20, 2026, by the maintainer, as [D138](#d138) planned; its jobs' timeout by a session*
+*December 20, 2026, by the maintainer, as [D138](#d138) planned; its jobs' timeout by a session; its `release` environment's rules replaced by [D140](#d140)*
 
 - **Kind:** Process, approved: the maintainer had DOMQL take `1.0.0-rc.3` once it was released.
 - **Decision:** DOMQL follows [Dev-Workflows `1.0.0-rc.3`](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/README.md) in place of `1.0.0-rc.1` ([D136](#d136)), taken whole, in one commit. Its rules and skills change only the release they name.
@@ -2168,3 +2168,17 @@ Each entry is one of three kinds:
 - **Declined:**
   - Staying on `1.0.0-rc.1` to keep DOMQL's own publishing steps. DOMQL would lose `1.0.0-rc.2`'s fix, and every release after it.
   - Leaving the timeout out, which lets a run that stalls hold the release's concurrency group for GitHub's six hours.
+
+<a id="d140"></a>
+
+## D140 — The `release` environment admits `main`
+
+*December 22, 2026, by the maintainer*
+
+- **Kind:** Process, approved: the maintainer had the `release` environment admit `main`, and the `NUGET_USER` variable removed, in Nexo, DOMQL and DOMQL.NET.
+- **Decision:** The `release` environment's deployment rules admit the branch `main` and the tags `v*`, and nothing else, in place of [D139](#d139)'s `v*` tags alone. The repository holds no `NUGET_USER` variable, which nothing has read since D139 moved the account into `dev-workflows.json`.
+- **Why:**
+  - The release workflow's fill runs from a dispatch on `main`, in the `release` environment, so it runs only where the environment admits `main`. It now waits only for the next release, which brings this `release.yml` to `main`.
+  - The release check accepts an environment that admits the default branch, the `v*` tags or both, and nothing else.
+  - Only an organization admin moves `main`, as the `Promotion` ruleset holds, so a run on `main` runs only what an admin put there.
+- **Declined:** Keeping `v*` tags alone, which leaves the fill unable to run.
