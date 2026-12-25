@@ -134,7 +134,7 @@ Nexo also gives DOMQL control over what a query means, and sight of how it evalu
 | During evaluation | Each member the query actually reads, with its receiver and its arguments. A watch observes what its last evaluation read, starting and stopping observations as those reads change, as [dependencies](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/spec/watches.md#dependencies) sets out. |
 | After evaluation | The result as immutable data, with metadata recording where each item came from, where a projection keeps it, which DOMQL uses to compare one result with the next. |
 
-A query is text or a definition, which DOMQL interprets without running it as JavaScript. So a query can be stored or generated, and the C# half, which waits for its design, is planned to send queries from .NET.
+A query is text or a definition, which DOMQL interprets without running it as JavaScript. So a query can be stored or generated, and [DOMQL.NET](https://github.com/FormaUI/DOMQL.NET) sends queries from .NET, over DOMQL's connection.
 
 A JavaScript callback gives none of this by itself. A restricted JavaScript API, or another embedded language, could provide it with integration and enforcement of its own. Nexo provides it as its hosting contract, and DOMQL declares the DOM as a Nexo module like any other.
 
