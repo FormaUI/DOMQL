@@ -15,7 +15,7 @@ DOMQL `1.0.0-preview.5`, on its specification `1.0.0-preview.3` and Nexo's langu
 | 5 | [A watch that waits for no acknowledgment](../CHANGELOG.md#v1-0-0-preview-5) | `1.0.0-preview.5` | 0.4 h | ☑ Released |
 | **Released** | | | **88.4 h** | |
 | 6 | Nexo `1.0.0-preview.5`, on which DOMQL's own module's manifest is made | `1.0.0-preview.6` | 0.3 h | ☑ On dev |
-| 7 | Dev-Workflows, from `1.0.0-preview.8` to `1.0.0-rc.6`: its rules, CI, release workflow and automation, and the records to its documentation standard | `1.0.0-preview.6` | 8.4 h | ☑ On dev |
+| 7 | Dev-Workflows, from `1.0.0-preview.8` to `1.0.0-rc.6`: its rules, CI, release workflow and automation, and the records to its documentation standard | `1.0.0-preview.6` | 8.7 h | ☑ On dev |
 | 8 | The NuGet package depends on Nexo's | — | ~1–4 h | ☐ Later |
 | 9 | Forma's scripts on DOMQL | Before `1.0.0-rc.1` | ~10–30 h | ☐ Later |
 | 10 | DOMQL on Nexo's 1.0 | Before `1.0.0-rc.1` | ~0.3–3 h | ☐ Later · Blocked |
