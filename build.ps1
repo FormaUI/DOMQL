@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Runs the script tests, bundles DOMQL, builds the package project, and checks its formatting.
+Runs the script tests and the documentation standard's check, bundles DOMQL, builds the package project, and checks its formatting.
 
 .PARAMETER Clean
 Removes every build output first, so the build starts from nothing.
@@ -16,7 +16,7 @@ A run that passes ends by writing each step's time and its own, which CI adds to
 
 DOMQL builds against Nexo's npm package, at the release package.json declares and the lock installs. Set NEXO_SOURCE to a Nexo checkout to build against that checkout's working tree instead, linked in the package's place, for a change made in both repositories. The link test reads Nexo's documents at the release's tag from Nexo's checkout: the one NEXO_SOURCE names, or formaui-net.Nexo beside this one, fetching the tag where the checkout lacks it.
 
-The link test also reads the commit the tag of the release CLAUDE.md names, which the workflows pin Dev-Workflows' actions to, from a checkout of Dev-Workflows at that release: the one DEV_WORKFLOWS_SOURCE names, or ~/.dev-workflows/<tag>, which the tooling installs. Where that checkout is missing, the build stops before it restores or tests anything, and says how to clone it. Where the checkout lacks the tag, the build fetches it.
+The link test also reads the commit the tag of the release CLAUDE.md names, which the workflows pin Dev-Workflows' actions to, from a checkout of Dev-Workflows at that release: the one DEV_WORKFLOWS_SOURCE names, or ~/.dev-workflows/<tag>, which the tooling installs. Where that checkout is missing, the build stops before it restores or tests anything, and says how to clone it. Where the checkout lacks the tag, the build fetches it. The documentation standard's check, scripts/Test-DocumentStandard.ps1, runs from the same checkout.
 
 .EXAMPLE
 ./build.ps1 -Clean
@@ -190,6 +190,13 @@ Start-Step 'Testing the scripts'
 npm test --prefix $tests
 if ($LASTEXITCODE -ne 0) {
     throw 'The script tests failed.'
+}
+
+# Dev-Workflows' documentation standard, from the checkout prepared above: each document's place, the README's links, the roadmap, the changelog and the decision record.
+Start-Step 'Checking the documentation standard'
+pwsh -NoProfile -NonInteractive -File (Join-Path $root 'scripts' 'Test-DocumentStandard.ps1')
+if ($LASTEXITCODE -ne 0) {
+    throw "The documentation standard's check failed."
 }
 
 if ($Browser) {

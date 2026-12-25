@@ -73,7 +73,7 @@ Each delivery names the handle it belongs to:
 | Delivery | What it holds |
 | --- | --- |
 | `{ handle, generation, snapshot }` | A watch's snapshot whole: its first, where its request answered pending; after a refresh; or where it is shorter than the change set |
-| `{ handle, generation, changes }` | A watch's [change set](results.md#results-change-sets) from the snapshot delivered before it, change sets concatenated where several arose while one was waiting, as [D65](../docs/decisions.md#d65) records |
+| `{ handle, generation, changes }` | A watch's [change set](results.md#results-change-sets) from the snapshot delivered before it, change sets concatenated where several arose while one was waiting, as [D65](../DECISIONS.md#d65) records |
 | `{ handle, generation, event }` | A subscription's event, its projected value |
 | `{ handle, value }` | The result of an execution, an evaluation or a load that answered pending |
 | `{ handle, generation, error }` | A failure: a watch's evaluation, a subscription's event, or what a continuous execution reports |
@@ -90,10 +90,10 @@ Each delivery names the handle it belongs to:
   - Two change sets join into one, concatenated, unless the snapshot whole is shorter.
   - A snapshot whole replaces everything waiting before it.
   - A failure keeps its place after what came before it.
-- **Or it waits for none.** Each change of a watch whose request sets `waitForAcknowledgment` to false crosses with the task it happened in, joined to none, as an event does, as [D121](../docs/decisions.md#d121) records:
+- **Or it waits for none.** Each change of a watch whose request sets `waitForAcknowledgment` to false crosses with the task it happened in, joined to none, as an event does, as [D121](../DECISIONS.md#d121) records:
   - A host hears its changes in order with the page's events. One that acts on an event by the state the watch keeps, as a press acts on where the focus went, finds every change the watch evaluated before the event, so under the `immediate` schedule the state as it was when the event happened.
   - It costs a delivery for each change, where a watch that waits joins those that arise while one is unacknowledged.
-- **An event never waits.** It crosses with the task it happened in, behind nothing, and is never joined or dropped, so a host hears events in the order the page did, as [D69](../docs/decisions.md#d69) requires. Its acknowledgment settles once the host has applied it: `deliver`'s promise settles the event's acknowledgment in the browser, so an event source that waits for it waits for the host.
+- **An event never waits.** It crosses with the task it happened in, behind nothing, and is never joined or dropped, so a host hears events in the order the page did, as [D69](../DECISIONS.md#d69) requires. Its acknowledgment settles once the host has applied it: `deliver`'s promise settles the event's acknowledgment in the browser, so an event source that waits for it waits for the host.
 - **A rejected batch.** Where `deliver`'s promise rejects, each event of the batch is rejected in the browser. Each watch of the batch waits until it is refreshed, which delivers its snapshot whole, joining what arises meanwhile, whether or not it waits for acknowledgments. A watch that waits for none may have later batches in flight: a host that rejects one of its batches applies none of its deliveries after it until the refresh's snapshot. A rejection that settles after the watch's refresh or update suspends it no more, since the delivery it rejects came before them.
 - **A limit.** Where earlier batches have left 4,096 deliveries the host has not acknowledged, the next batch closes the connection, reporting `DOMQL5026` to the window, rather than hold every occurrence for a host that answers none. Each change of a watch that waits for no acknowledgment counts toward it, as an event does. One task of many deliveries crosses whole.
 

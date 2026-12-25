@@ -141,7 +141,7 @@ A subscription given `throttle`, a number of milliseconds above 0, hands its han
 - **A failed event is never dropped:** it hands over the event held before it, if any, and then reaches the handler at once.
 - **Its options.** A `throttle` that is no number above 0 is refused with `DOMQL2017`, and one given with `reactions` with `DOMQL2018`, since a subscription that reacts hands its handler every event its reactions ran for.
 
-Delivering events by animation frame is declined, as [the design](../docs/domql-design.md#decisions-not-taken) records: a throttle paces them, and what a frame renders reads the latest event's value itself.
+Delivering events by animation frame is declined, as [the design](../docs/accepted/domql-design.md#decisions-not-taken) records: a throttle paces them, and what a frame renders reads the latest event's value itself.
 
 <a id="events-maintained-members"></a>
 

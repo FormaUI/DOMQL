@@ -1,7 +1,7 @@
 name: CI
 run-name: ${{ inputs.reason }}
 
-# The gate on the occasions CI runs, on a clean Linux machine of a fixed release, so a new image never changes a result unasked: a push of candidate, of an integration branch or of a long-term line's branch, the nightly schedule where dev moved since the gate last passed on it, a dispatch with its reason, and an outside contributor's pull request. A push to dev or to a fix or feature branch runs nothing here, since its gate ran before the push. Each runs the full gate, which packs the packages and verifies them as consumers install them, and the run of a push to candidate or to a long-term line's branch keeps them for the release to publish, with the record of the commit it checked, its version and its packages, which the release holds to; an outside contributor's pull request runs the fast gate.
+# The gate on the occasions CI runs, on a clean Linux machine of a fixed release, so a new image never changes a result unasked: a push of candidate, of an integration branch or of a long-term line's branch, the nightly schedule where dev moved since the gate last passed on it, a dispatch with its reason, and an outside contributor's pull request. A push to dev or to a fix or feature branch runs nothing here, since its gate ran before the push. Each runs the full gate's parts its change reaches, the library's packing the packages and verifying them as consumers install them, and the run of a push to candidate or to a long-term line's branch keeps them for the release to publish, with the record of the commit it checked, its version and its packages, which the release holds to; an outside contributor's pull request runs the fast gate.
 on:
   push:
     branches: [candidate, 'integration/**', 'release/**']
@@ -25,40 +25,42 @@ concurrency:
   cancel-in-progress: true
 
 # Each action is pinned to the commit of the release named in its comment.
+# Each job here ends at 10 minutes, the least a job's limit may be: each takes under a minute. checks.yml's jobs give their own.
 jobs:
-  # What the run checks, and which parts: everything, except the nightly run, which checks dev, and only the parts dev's change reaches since the gate last passed on it. A pull request from the repository's own branches runs nothing, its gate having run before its push.
+  # What the run checks, and which parts: the parts its change reaches on the nightly schedule and on a push, every part otherwise. The schedule checks dev, and counts its change from the last commit the gate passed on, and a push of candidate from the newest commit it holds that the workflow passed on, while an integration branch's or a long-term line's push reaches every part. The library's part, which packs, verifies and records the packages, runs on every push of candidate or of a long-term line's branch, whatever its change reaches, since the release publishes them. A pull request from the repository's own branches runs nothing, its gate having run before its push.
   plan:
     name: Plan
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       commit: ${{ steps.commit.outputs.commit }}
-      documents: ${{ github.event_name == 'schedule' && steps.reach.outputs.parts != '' && fromJSON(steps.reach.outputs.parts).documents && !fromJSON(steps.reach.outputs.parts).library }}
-      library: ${{ github.event_name != 'schedule' || (steps.reach.outputs.parts != '' && fromJSON(steps.reach.outputs.parts).library) }}
+      documents: ${{ steps.reach.outcome == 'success' && steps.reach.outputs.parts != '' && fromJSON(steps.reach.outputs.parts).documents && !fromJSON(steps.reach.outputs.parts).library && !(github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))) }}
+      library: ${{ steps.reach.outcome != 'success' || (steps.reach.outputs.parts != '' && fromJSON(steps.reach.outputs.parts).library) || (github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/'))) }}
     steps:
-      # The nightly run checks dev, through the history its change is counted in, without the files' contents.
+      # The nightly run checks dev, and a push its own commit, each through the history its change is counted in, without the files' contents.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'schedule' && 'dev' || '' }}
-          fetch-depth: ${{ github.event_name == 'schedule' && '0' || '1' }}
-          filter: ${{ github.event_name == 'schedule' && 'blob:none' || '' }}
+          fetch-depth: ${{ (github.event_name == 'schedule' || github.event_name == 'push') && '0' || '1' }}
+          filter: ${{ (github.event_name == 'schedule' || github.event_name == 'push') && 'blob:none' || '' }}
 
       - name: Read the commit the run checks
         id: commit
         shell: pwsh
         run: Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "commit=$(git rev-parse HEAD)"
 
-      # The schedule runs main's workflow, so it names the dev commit it checks. Each part's patterns name the files its checks read: the documents' checks the documents and the workflows, and the library's every file its gate builds, tests, checks or packs, the READMEs, the license and the notice the packages carry among them.
-      - name: Work out what dev's change reaches
+      # The schedule runs main's workflow, so it names the dev commit it checks, and a push names its own. Each part's patterns name the files its checks read: the documents' checks the documents and the workflows, and the library's every file its gate builds, tests, checks or packs, the READMEs, the license and the notice the packages carry among them.
+      - name: Work out what the change reaches
         id: reach
-        if: github.event_name == 'schedule'
-        uses: AlonSoft-net/Dev-Workflows/actions/reach@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+        if: github.event_name == 'schedule' || github.event_name == 'push'
+        uses: AlonSoft-net/Dev-Workflows/actions/reach@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         with:
           parts: |
             documents: *.md .github/*
             library: src/* tests/* scripts/* nuget/*.props nuget/*.targets nuget/*.csproj nuget/*.slnx nuget/*.json build.ps1 package.json package-lock.json .editorconfig .gitattributes LICENSE NOTICE README.md nuget/README.md
           commit: ${{ steps.commit.outputs.commit }}
-          ref: refs/heads/dev
+          ref: ${{ github.event_name == 'schedule' && 'refs/heads/dev' || github.ref }}
 
   # The checks of the commit the run checks, from checks.yml: at this commit, or on the nightly run at dev, so the jobs that check dev are dev's own and a change to them reaches the nightly run before its release. A schedule runs the default branch's workflow, which calls them at dev, and only where dev's change reaches a part.
   checks:
@@ -87,6 +89,7 @@ jobs:
     needs: [plan, checks, checks-of-dev]
     if: ${{ !cancelled() && needs.plan.result != 'skipped' }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Hold the run to its jobs' results
         shell: pwsh

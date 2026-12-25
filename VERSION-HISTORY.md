@@ -10,8 +10,8 @@ Each version of DOMQL, newest first, with the features it added and what it chan
 Each entry says what its version breaks:
 
 - **Before DOMQL's beta,** a version could break what the one before it allowed, with no guidance on migrating.
-- **From `1.0.0-beta.1` until the first release candidate,** through the betas and the previews, a decision may be replaced where a demonstrated fault, an ambiguous contract or a measured cost justifies it, whether or not Forma has met it, as [D100](docs/decisions.md#d100) records. A version that breaks what the one before it allowed says, beside each break, how a query, a caller or a module migrates.
-- **From `1.0.0-rc.1` on,** nothing breaks before 2.0, as [Dev-Workflows' stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#stages) promise.
+- **From `1.0.0-beta.1` until the first release candidate,** through the betas and the previews, a decision may be replaced where a demonstrated fault, an ambiguous contract or a measured cost justifies it, whether or not Forma has met it, as [D100](DECISIONS.md#d100) records. A version that breaks what the one before it allowed says, beside each break, how a query, a caller or a module migrates.
+- **From `1.0.0-rc.1` on,** nothing breaks before 2.0, as [Dev-Workflows' stages](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/versions.md#stages) promise.
 
 <a id="v1-0-0-preview-3"></a>
 
@@ -28,7 +28,7 @@ await connection.requestAsync([{ request: 'watch', handle: 2, query: 'focus', wa
 
 **Connections**
 
-- [A watch that waits for no acknowledgment](spec/connections.md#connections-pacing): a watch request that sets `waitForAcknowledgment` to false sends each change with the task it happened in, joined to none, as an event is sent, so a host hears it in order with the page's events. A watch waits as before unless its request says otherwise, an update keeps what its request said, and a `waitForAcknowledgment` that is neither true, false nor null is refused with `DOMQL2023`, as [D121](docs/decisions.md#d121) records.
+- [A watch that waits for no acknowledgment](spec/connections.md#connections-pacing): a watch request that sets `waitForAcknowledgment` to false sends each change with the task it happened in, joined to none, as an event is sent, so a host hears it in order with the page's events. A watch waits as before unless its request says otherwise, an update keeps what its request said, and a `waitForAcknowledgment` that is neither true, false nor null is refused with `DOMQL2023`, as [D121](DECISIONS.md#d121) records.
 - A rejection that settles after a watch's refresh or update suspends the watch no more, since the delivery it rejects came before them.
 
 <a id="v1-0-0-preview-2"></a>
@@ -70,13 +70,13 @@ const connection = domql.connect(deliveries => host.receiveAsync(deliveries)); /
 await connection.requestAsync([{ request: 'watch', handle: 1, owner: 'panel', query: { key: 'n', text: 'panel.children.count' }, bindings: { panel } }]); // [{ snapshot: 3 }]
 ```
 
-DOMQL moves to Nexo's language `1.0.0-preview.3`, by way of `1.0.0-preview.2`, which Nexo's release `1.0.0-preview.4` carries, as [D114](docs/decisions.md#d114) records. Nexo's [language history](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/LANGUAGE-HISTORY.md#v1-0-0-preview-3) sets out its own changes by version; the one below is the one a query meets.
+DOMQL moves to Nexo's language `1.0.0-preview.3`, by way of `1.0.0-preview.2`, which Nexo's release `1.0.0-preview.4` carries, as [D114](DECISIONS.md#d114) records. Nexo's [language history](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/LANGUAGE-HISTORY.md#v1-0-0-preview-3) sets out its own changes by version; the one below is the one a query meets.
 
 **Vocabulary**
 
-- [`layoutSize`](spec/vocabulary.md#property-element-layoutsize) is the size layout gives an element's border box, along the axes of its writing mode, `inline` and `block`, a transform aside, as the browser's resize observation measures it. It reads a maintained observation of its own, [`layoutSize`](spec/vocabulary.md#observations-types), so it is observable, null where the element is laid out as no one box or as a box of no size, 0 by 0, and pending until the browser first reports it, as [D111](docs/decisions.md#d111) and [D117](docs/decisions.md#d117) record.
+- [`layoutSize`](spec/vocabulary.md#property-element-layoutsize) is the size layout gives an element's border box, along the axes of its writing mode, `inline` and `block`, a transform aside, as the browser's resize observation measures it. It reads a maintained observation of its own, [`layoutSize`](spec/vocabulary.md#observations-types), so it is observable, null where the element is laid out as no one box or as a box of no size, 0 by 0, and pending until the browser first reports it, as [D111](DECISIONS.md#d111) and [D117](DECISIONS.md#d117) record.
 - [`size`](spec/vocabulary.md#property-element-size) is the box as it is drawn, as it was read, and partly observable: a transform or an animation, its own or an ancestor's, and the size of an inline box are missed, where it was called observable and missed them.
-- [`autofilled`](spec/vocabulary.md#state-element-autofilled) observes `animationstart` and `animationcancel` on its field too, so a page whose style starts an animation on a field as the browser fills or empties it is followed, as [D112](docs/decisions.md#d112) records.
+- [`autofilled`](spec/vocabulary.md#state-element-autofilled) observes `animationstart` and `animationcancel` on its field too, so a page whose style starts an animation on a field as the browser fills or empties it is followed, as [D112](DECISIONS.md#d112) records.
 
 **Queries**
 
@@ -84,12 +84,12 @@ DOMQL moves to Nexo's language `1.0.0-preview.3`, by way of `1.0.0-preview.2`, w
 
 **Modules**
 
-- [An event source is answered](spec/behaviors.md#behaviors-answers) where it declares `answers`, the type of the answer: each subscription's handler answers an occurrence with what it returns, or what its promise fulfils with, and `deliver`'s promise fulfils with the first subscription's answer, captured as that type, where it fulfilled with undefined. An answer the type refuses rejects with `DOMQL5025`, and `answers` declared by anything but an event source is refused with `DOMQL4016`, as [D113](docs/decisions.md#d113) records.
-- [Modules and queries are prepared ahead of time](spec/vocabulary.md#extension-modules-manifests): `domql.prepare(modules, { scripts })` checks modules, as `domql.createModule` takes them, registered after DOMQL's own, and resolves queries, as `domql.query` takes them, answering Nexo's manifest. `domql.createModule`, `domql.registerModule`, `domql.registerModuleLoader` and `domql.query` take it as `manifest`, and an operation run directly beside `types`, each sparing the checks it records, as [D116](docs/decisions.md#d116) records. A query given to `prepare` with `imports` of its own is refused with `DOMQL2021`, and a loader's options that are no object with `DOMQL2013`.
+- [An event source is answered](spec/behaviors.md#behaviors-answers) where it declares `answers`, the type of the answer: each subscription's handler answers an occurrence with what it returns, or what its promise fulfils with, and `deliver`'s promise fulfils with the first subscription's answer, captured as that type, where it fulfilled with undefined. An answer the type refuses rejects with `DOMQL5025`, and `answers` declared by anything but an event source is refused with `DOMQL4016`, as [D113](DECISIONS.md#d113) records.
+- [Modules and queries are prepared ahead of time](spec/vocabulary.md#extension-modules-manifests): `domql.prepare(modules, { scripts })` checks modules, as `domql.createModule` takes them, registered after DOMQL's own, and resolves queries, as `domql.query` takes them, answering Nexo's manifest. `domql.createModule`, `domql.registerModule`, `domql.registerModuleLoader` and `domql.query` take it as `manifest`, and an operation run directly beside `types`, each sparing the checks it records, as [D116](DECISIONS.md#d116) records. A query given to `prepare` with `imports` of its own is refused with `DOMQL2021`, and a loader's options that are no object with `DOMQL2013`.
 
 **Connections**
 
-- [A connection](spec/connections.md), `domql.connect(deliver)`, carries this instance's operations across a boundary as messages. A host's requests cross in batches, each answered once its task ends, and each task's deliveries cross together: a watch's paced by the acknowledgment of the one before it, its change sets joined meanwhile, and an event behind nothing. A query crosses as its text once, and by its key after. `DOMQL2022` to `DOMQL2025` refuse what a connection can't carry out, `DOMQL5026` closes one whose host acknowledges nothing, and `DOMQL5027` answers one that has closed, as [D118](docs/decisions.md#d118) records.
+- [A connection](spec/connections.md), `domql.connect(deliver)`, carries this instance's operations across a boundary as messages. A host's requests cross in batches, each answered once its task ends, and each task's deliveries cross together: a watch's paced by the acknowledgment of the one before it, its change sets joined meanwhile, and an event behind nothing. A query crosses as its text once, and by its key after. `DOMQL2022` to `DOMQL2025` refuse what a connection can't carry out, `DOMQL5026` closes one whose host acknowledges nothing, and `DOMQL5027` answers one that has closed, as [D118](DECISIONS.md#d118) records.
 
 **Breaking:**
 
@@ -157,11 +157,11 @@ const updates = { changes: 'observable', reads: 'maintained', observations: [{ t
 typeOf: value => undefined                                        // NEXO5002 as a binding asks it; answer null
 ```
 
-DOMQL moves to Nexo's language `1.0.0-preview.1`, by way of `1.0.0-beta.40` and `1.0.0-beta.41`, as [D76](docs/decisions.md#d76), [D87](docs/decisions.md#d87) and [D108](docs/decisions.md#d108) record, and follows its rule that a property names what its receiver is, has or is in, and a function does work: DOMQL's states are properties, as D87 records, and its executions are named by their verbs, as [D88](docs/decisions.md#d88) records. Nexo's [language history](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/LANGUAGE-HISTORY.md#v1-0-0-preview-1) sets out its own changes by version; those below are the ones a query, a caller and a module meet.
+DOMQL moves to Nexo's language `1.0.0-preview.1`, by way of `1.0.0-beta.40` and `1.0.0-beta.41`, as [D76](DECISIONS.md#d76), [D87](DECISIONS.md#d87) and [D108](DECISIONS.md#d108) record, and follows its rule that a property names what its receiver is, has or is in, and a function does work: DOMQL's states are properties, as D87 records, and its executions are named by their verbs, as [D88](DECISIONS.md#d88) records. Nexo's [language history](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/LANGUAGE-HISTORY.md#v1-0-0-preview-1) sets out its own changes by version; those below are the ones a query, a caller and a module meet.
 
 **Vocabulary**
 
-- [Focus is followed into open shadow roots](spec/vocabulary.md#observations-types): `focused`, `focusWithin`, `activeElement` and a selector testing focus report a move between two elements of one open shadow root, which they missed, since its events reach no further than the root, and the focused element's removal, which Firefox and WebKit fire no event for, as [D90](docs/decisions.md#d90) records.
+- [Focus is followed into open shadow roots](spec/vocabulary.md#observations-types): `focused`, `focusWithin`, `activeElement` and a selector testing focus report a move between two elements of one open shadow root, which they missed, since its events reach no further than the root, and the focused element's removal, which Firefox and WebKit fire no event for, as [D90](DECISIONS.md#d90) records.
 - [`scroll`'s offset](spec/vocabulary.md#property-element-scroll) runs as the box's style says, a reversed flex container's included, and stays within its range, so an elastic overscroll past either end reads as that end.
 - [States](spec/vocabulary.md#states) are Boolean properties, read without a call, as Nexo's [states and tests](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/spec/language/vocabulary.md#vocabulary-boolean-functions) set out: an element's `disabled`, `readonly`, `textEditable`, `focusWithin`, `displayed`, `focusable`, `popoverOpen`, `checked`, `indeterminate` and `autofilled`, the document's `visible`, and the ARIA view's `checked` and `disabled`, each a function before.
 - Five states take new names as they become properties: an element's `hover` and `focus` are `hovered` and `focused`, the document's `focus` is `focused`, and the window's `share` and `clipboard` are `canShare` and `hasClipboard`.
@@ -181,19 +181,19 @@ DOMQL moves to Nexo's language `1.0.0-preview.1`, by way of `1.0.0-beta.40` and 
 
 **Executions**
 
-- [A scroll of a reversed axis](spec/vocabulary.md#execution-scrollto-scrollby) goes into the content from an offset of 0 too, since the box's style says which way an axis runs: `list.scrollTo({ block = 40 })` of a `column-reverse` list at its origin scrolls it 40 into its content, where it was held at the origin, as [D91](docs/decisions.md#d91) records.
+- [A scroll of a reversed axis](spec/vocabulary.md#execution-scrollto-scrollby) goes into the content from an offset of 0 too, since the box's style says which way an axis runs: `list.scrollTo({ block = 40 })` of a `column-reverse` list at its origin scrolls it 40 into its content, where it was held at the origin, as [D91](DECISIONS.md#d91) records.
 - [Built-in executions](spec/vocabulary.md#built-in-executions) are named by the verb they carry out: `focus()`, `writeToClipboard(text)`, `readFromClipboard({ types })`, `replaceValue(value)` and `select({ start, end })`, which were `takeFocus`, `writeClipboard`, `readClipboard`, `writeValue` and `writeSelection`.
 - Writing a state one way or the other is two executions, each taking nothing: `mute()` and `unmute()`, which were `writeMuted(true)` and `writeMuted(false)`, and `markIndeterminate()` and `clearIndeterminate()`, which were `writeIndeterminate(true)` and `writeIndeterminate(false)`. Each answers whether it changed the element, as before.
-- [A render is a patch, however soon it comes](spec/vocabulary.md#execution-element-owned-writes-yielding): a holder that keeps its value yields only to a writer that restores its own value in answer. A framework rendering an element again within the two frames after DOMQL wrote a kept value again, each render a value of its own, is written against as its first render was, where the holder yielded to it and lost the class or the property, as [D83](docs/decisions.md#d83) records.
+- [A render is a patch, however soon it comes](spec/vocabulary.md#execution-element-owned-writes-yielding): a holder that keeps its value yields only to a writer that restores its own value in answer. A framework rendering an element again within the two frames after DOMQL wrote a kept value again, each render a value of its own, is written against as its first render was, where the holder yielded to it and lost the class or the property, as [D83](DECISIONS.md#d83) records.
 
 **Operations**
 
-- [A query runs directly, in one call](spec/api.md#api-two-ways-to-run-a-query), as the query object `domql.query` makes runs it: `domql.evaluate`, `evaluateAsync`, `watch`, `executeAsync` and `run` take the request and its bindings, and `domql.subscribe` its handler after them, their options holding the query's `types` beside their own, as [D89](docs/decisions.md#d89) records.
+- [A query runs directly, in one call](spec/api.md#api-two-ways-to-run-a-query), as the query object `domql.query` makes runs it: `domql.evaluate`, `evaluateAsync`, `watch`, `executeAsync` and `run` take the request and its bindings, and `domql.subscribe` its handler after them, their options holding the query's `types` beside their own, as [D89](DECISIONS.md#d89) records.
 
 **Watches**
 
-- [What wakes a watch](spec/watches.md#watching-what-an-evaluation-gives): every read a full evaluation makes wakes it as it changes, an unused local's and an unchanged branch's condition's included, so DOMQL may evaluate less of a query without missing what a member misses, as [D95](docs/decisions.md#d95) records.
-- [What an evaluation gives](spec/watches.md#watching-what-an-evaluation-gives): a watch's result is the one a full evaluation of its query would give, and how much of the query it evaluates again is DOMQL's, where it promised to evaluate the whole query each time. It still does; the promise no longer holds a later release to it, as [D86](docs/decisions.md#d86) records.
+- [What wakes a watch](spec/watches.md#watching-what-an-evaluation-gives): every read a full evaluation makes wakes it as it changes, an unused local's and an unchanged branch's condition's included, so DOMQL may evaluate less of a query without missing what a member misses, as [D95](DECISIONS.md#d95) records.
+- [What an evaluation gives](spec/watches.md#watching-what-an-evaluation-gives): a watch's result is the one a full evaluation of its query would give, and how much of the query it evaluates again is DOMQL's, where it promised to evaluate the whole query each time. It still does; the promise no longer holds a later release to it, as [D86](DECISIONS.md#d86) records.
 
 **Results**
 
@@ -203,9 +203,9 @@ DOMQL moves to Nexo's language `1.0.0-preview.1`, by way of `1.0.0-beta.40` and 
 
 **Modules**
 
-- [A delivery inside a handler](spec/behaviors.md#behaviors-occurrences) reaches every subscription before the one around it goes on, so a later subscription hears it first, and [an acknowledgment](spec/behaviors.md#behaviors-acknowledgment) rejects at the first failure while others may still be applying the occurrence, as [D93](docs/decisions.md#d93) records; neither changed, the specification promised more.
-- [A kept value beside an outside writer](spec/vocabulary.md#execution-element-owned-writes-yielding) is judged by a heuristic, and [a committed position](spec/vocabulary.md#execution-element-owned-writes-framework) is let go of once its host confirms the render, not the occurrence's acknowledgment, as [D94](docs/decisions.md#d94) records.
-- [A transient measurement's read](spec/vocabulary.md#extension-modules-environment) is synchronous and writes nothing, and [a module's state per document](spec/vocabulary.md#extension-modules-state-per-document) is one for each copy of its code, as [D98](docs/decisions.md#d98) and [D99](docs/decisions.md#d99) record.
+- [A delivery inside a handler](spec/behaviors.md#behaviors-occurrences) reaches every subscription before the one around it goes on, so a later subscription hears it first, and [an acknowledgment](spec/behaviors.md#behaviors-acknowledgment) rejects at the first failure while others may still be applying the occurrence, as [D93](DECISIONS.md#d93) records; neither changed, the specification promised more.
+- [A kept value beside an outside writer](spec/vocabulary.md#execution-element-owned-writes-yielding) is judged by a heuristic, and [a committed position](spec/vocabulary.md#execution-element-owned-writes-framework) is let go of once its host confirms the render, not the occurrence's acknowledgment, as [D94](DECISIONS.md#d94) records.
+- [A transient measurement's read](spec/vocabulary.md#extension-modules-environment) is synchronous and writes nothing, and [a module's state per document](spec/vocabulary.md#extension-modules-state-per-document) is one for each copy of its code, as [D98](DECISIONS.md#d98) and [D99](DECISIONS.md#d99) record.
 - [A member reading maintained values](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/spec/runtime/members.md) declares a result that can be null, NEXO4071, since it reads as null until its first sample arrives.
 - A module's `typeOf` answering nothing is a fault, NEXO5002.
 - A fixed parameter is required and takes no default, NEXO4072, and an observation takes no expression or predicate parameter, NEXO4055.
@@ -242,11 +242,11 @@ DOMQL moves to Nexo's language `1.0.0-preview.1`, by way of `1.0.0-beta.40` and 
 
 *November 2, 2026 · Nexo language `1.0.0-beta.20` · definition format 38*
 
-The first beta. DOMQL's contract is that of `1.0.0-alpha.318`, unchanged. What changes is the promise a version makes about the next one, as [D75](docs/decisions.md#d75) records:
+The first beta. DOMQL's contract is that of `1.0.0-alpha.318`, unchanged. What changes is the promise a version makes about the next one, as [D75](DECISIONS.md#d75) records:
 
 - **Stability:** no breaking redesign is planned.
 - **Migration:** a later version that breaks what this one allows says how to migrate.
-- **Limitations:** the status overview documents what waits. [The C# half](docs/features-status.md#the-c-half) (A1) and A5's queue, which carries the order of delivery across the boundary, wait for their design. The [deferred work](docs/features-status.md#deferred) says what would reopen each of its items.
+- **Limitations:** the status overview documents what waits. [The C# half](https://github.com/FormaUI/DOMQL/blob/ddf3eaac661c0443347243763b2bc2018da87129/docs/features-status.md#the-c-half) (A1) and A5's queue, which carries the order of delivery across the boundary, wait for their design. The [deferred work](https://github.com/FormaUI/DOMQL/blob/ddf3eaac661c0443347243763b2bc2018da87129/docs/features-status.md#deferred) says what would reopen each of its items.
 
 The runtime takes `1.0.0-beta.1` too, its first release, which the [changelog](CHANGELOG.md) records.
 
@@ -262,7 +262,7 @@ A watch can wait for a burst of changes to end and report only where chosen part
 
 **Watches**
 
-- [The delayed schedule](spec/watches.md#watching-delayed): `schedule: 'delayed'` with a `delay` evaluates once the delay has passed with no invalidation, each one starting the wait again, and `refreshAsync()` flushes it early, as [D73](docs/decisions.md#d73) records. The new `DOMQL2019` refuses a delay out of place.
+- [The delayed schedule](spec/watches.md#watching-delayed): `schedule: 'delayed'` with a `delay` evaluates once the delay has passed with no invalidation, each one starting the wait again, and `refreshAsync()` flushes it early, as [D73](DECISIONS.md#d73) records. The new `DOMQL2019` refuses a delay out of place.
 
 **Results**
 
@@ -284,7 +284,7 @@ A watch answers the element each list item came from to a handler in the browser
 
 **Watches**
 
-- [`sourceOf(...path)`](spec/watches.md#watching-source-elements): the reference the list item at the path in the watch's snapshot descends from, its provenance, as the element a row was projected from, or null where it descends from data, as [D72](docs/decisions.md#d72) records; a selected view answers it for a path relative to its part. A path ending at anything but a list's item is refused with the new `DOMQL2016`.
+- [`sourceOf(...path)`](spec/watches.md#watching-source-elements): the reference the list item at the path in the watch's snapshot descends from, its provenance, as the element a row was projected from, or null where it descends from data, as [D72](DECISIONS.md#d72) records; a selected view answers it for a path relative to its part. A path ending at anything but a list's item is refused with the new `DOMQL2016`.
 
 **Breaking:** nothing.
 
@@ -298,7 +298,7 @@ A subscription carries out reactions, once executions run inside each event's de
 
 **Events**
 
-- [Reactions](spec/events.md#events-reactions): `subscribe` takes `reactions`, query objects each ending in a once execution, carried out in their order as each event is projected, inside its delivery and before the handler, each bound to its own values and `event`, the event's projected value, for the subscription's owner. The handler's ready event carries `reactions`, a promise of each one's result, settling after the handler was called, as [D71](docs/decisions.md#d71) records. A list of anything but the instance's query objects is refused with the new `DOMQL2015`.
+- [Reactions](spec/events.md#events-reactions): `subscribe` takes `reactions`, query objects each ending in a once execution, carried out in their order as each event is projected, inside its delivery and before the handler, each bound to its own values and `event`, the event's projected value, for the subscription's owner. The handler's ready event carries `reactions`, a promise of each one's result, settling after the handler was called, as [D71](DECISIONS.md#d71) records. A list of anything but the instance's query objects is refused with the new `DOMQL2015`.
 
 **Breaking:** nothing.
 
@@ -314,7 +314,7 @@ Owned writes hold what DOMQL and module code write beside a framework that rende
 
 - [`ownText({ value, restore, keep })`](spec/vocabulary.md#execution-element-owned-writes): an owned write of an element's text, written into the one text node it holds, in place, so a framework that rendered the node keeps it; an element that holds none gets one, and one holding other nodes fails the start or the update.
 - [Another holder](spec/vocabulary.md#execution-element-owned-writes-yielding): a holder that keeps its value yields to a writer that writes its own value again in answer, within the two frames after DOMQL wrote it again, where two such writers alternated once a frame; it keeps its value again from its next update.
-- [Beside a framework](spec/vocabulary.md#execution-element-owned-writes-framework): each target of a rendered element is the framework's or an owned write's, a rendered attribute kept with `keep`, a committed position held with `restore = false` until the framework applied the commit, and module code holding what it writes through owned writes it runs with `env.domql`, as [D70](docs/decisions.md#d70) records.
+- [Beside a framework](spec/vocabulary.md#execution-element-owned-writes-framework): each target of a rendered element is the framework's or an owned write's, a rendered attribute kept with `keep`, a committed position held with `restore = false` until the framework applied the commit, and module code holding what it writes through owned writes it runs with `env.domql`, as [D70](DECISIONS.md#d70) records.
 
 **Breaking:** a holder that keeps its value no longer writes it again against a writer that writes its own again in answer.
 
@@ -328,7 +328,7 @@ DOMQL promises the order of what it delivers across handles, and of what a calle
 
 **The API**
 
-- [Order across handles](spec/api.md#api-order-across-handles): an occurrence reaches every subscription listening before `deliver` returns, an event of `on` within its dispatch, and a watch's change as its evaluation completes, so handlers hear what happens in the order it happens, across handles, subscriptions and owners; `run`, `update`, `dispose` and `executeAsync` take effect within their calls, so calls to several handles take effect in the order they are made, as [D69](docs/decisions.md#d69) records.
+- [Order across handles](spec/api.md#api-order-across-handles): an occurrence reaches every subscription listening before `deliver` returns, an event of `on` within its dispatch, and a watch's change as its evaluation completes, so handlers hear what happens in the order it happens, across handles, subscriptions and owners; `run`, `update`, `dispose` and `executeAsync` take effect within their calls, so calls to several handles take effect in the order they are made, as [D69](DECISIONS.md#d69) records.
 
 **Breaking:** nothing.
 
@@ -342,7 +342,7 @@ A module can be loaded on request, through a loader by its name, before the quer
 
 **Modules**
 
-- [Loading a module on request](spec/vocabulary.md#extension-modules-loading): `domql.registerModuleLoader(name, load)` registers the loader of a module, and `domql.loadModulesAsync(modules)` loads and registers every module named that the instance doesn't hold yet, those a query object, a definition or a text imports, or a list names, sharing a load under way, as [D68](docs/decisions.md#d68) records.
+- [Loading a module on request](spec/vocabulary.md#extension-modules-loading): `domql.registerModuleLoader(name, load)` registers the loader of a module, and `domql.loadModulesAsync(modules)` loads and registers every module named that the instance doesn't hold yet, those a query object, a definition or a text imports, or a list names, sharing a load under way, as [D68](DECISIONS.md#d68) records.
 - New codes: `DOMQL2013` and `DOMQL2014` for their misuse; `DOMQL3007` for a request importing a module whose loader hasn't run yet, refused at the import; `DOMQL4014` for a loader answering no module of its name, `DOMQL4015` for a module neither registered nor given a loader, and `DOMQL5023` for a loader that fails.
 
 **Breaking:** nothing.
@@ -357,7 +357,7 @@ An instant scroll answers as soon as the browser has made it, and a scroll in a 
 
 **Executions**
 
-- [Instant scrolls](spec/vocabulary.md#execution-scroll-instant): `scrollTo`, `scrollBy` and `scrollIntoView` answer an instant scroll as the browser's method returns, without waiting for an animation frame. A scroll is instant where its behavior is `"instant"`, or `"auto"` where every box it may move computes `scroll-behavior: auto`: the box itself, the root element for the window, and for `scrollIntoView` each scroll container holding the element and the viewport, as [D67](docs/decisions.md#d67) records. A browser whose scroll methods answer no promise had them answered three frames late.
+- [Instant scrolls](spec/vocabulary.md#execution-scroll-instant): `scrollTo`, `scrollBy` and `scrollIntoView` answer an instant scroll as the browser's method returns, without waiting for an animation frame. A scroll is instant where its behavior is `"instant"`, or `"auto"` where every box it may move computes `scroll-behavior: auto`: the box itself, the root element for the window, and for `scrollIntoView` each scroll container holding the element and the viewport, as [D67](DECISIONS.md#d67) records. A browser whose scroll methods answer no promise had them answered three frames late.
 - A scroll in a hidden document is asked for as instant whatever its behavior, so it answers at once rather than once the document is shown again.
 
 **Breaking:** nothing.
@@ -372,7 +372,7 @@ A watch's refresh takes new samples of the maintained members it reads where it 
 
 **Watches**
 
-- [Resampling](spec/watches.md#watching-resampling): `refreshAsync({ resample: true })` has every maintained observation the watch's last evaluation read take a new sample, and evaluates once each has arrived; a failure to take one rejects the refresh with the new `DOMQL5022`, and the watch goes on, as [D66](docs/decisions.md#d66) records.
+- [Resampling](spec/watches.md#watching-resampling): `refreshAsync({ resample: true })` has every maintained observation the watch's last evaluation read take a new sample, and evaluates once each has arrived; a failure to take one rejects the refresh with the new `DOMQL5022`, and the watch goes on, as [D66](DECISIONS.md#d66) records.
 - A refresh takes a `signal`, which cancels its wait alone. A refresh still raises no event where its result is unchanged: a caller that needs the result reads `snapshot` once it settles, and `rebaseline` is declined.
 
 **Observations**
@@ -392,7 +392,7 @@ DOMQL promises that change sets compose, so a host that keeps one delivery in fl
 
 **Results**
 
-- [Composing](spec/results.md#results-composing): the change sets of consecutive events, concatenated in order, are one change set from the first's snapshot to the last's, each item matched by its source throughout, as [D65](docs/decisions.md#d65) records.
+- [Composing](spec/results.md#results-composing): the change sets of consecutive events, concatenated in order, are one change set from the first's snapshot to the last's, each item matched by its source throughout, as [D65](DECISIONS.md#d65) records.
 - [Coalescing](spec/results.md#results-coalescing): a host sends what accumulated during a delivery as that concatenation, or as the latest snapshot whole, one operation replacing the root, choosing by size alone.
 
 **Breaking:** nothing.
@@ -407,11 +407,11 @@ DOMQL promises when a watch's handlers run, and the order of executions carried 
 
 **Watches**
 
-- [When its handlers run](spec/watches.md#watching-when-handlers-run): an `immediate` watch's handlers run within the microtask checkpoint of the delivery that invalidated it, a mutation delivery's before any task or frame, as [D62](docs/decisions.md#d62) records; a `frame` watch's inside the animation frame, among its reads, after the frame's writes and before paint, as [D63](docs/decisions.md#d63) records.
+- [When its handlers run](spec/watches.md#watching-when-handlers-run): an `immediate` watch's handlers run within the microtask checkpoint of the delivery that invalidated it, a mutation delivery's before any task or frame, as [D62](DECISIONS.md#d62) records; a `frame` watch's inside the animation frame, among its reads, after the frame's writes and before paint, as [D63](DECISIONS.md#d63) records.
 
 **Executions**
 
-- [Order](spec/executions.md#executions-executing-once): an execution's implementation is invoked within the call that carries it out, so executions carried out in one task keep their order, as [D64](docs/decisions.md#d64) records.
+- [Order](spec/executions.md#executions-executing-once): an execution's implementation is invoked within the call that carries it out, so executions carried out in one task keep their order, as [D64](DECISIONS.md#d64) records.
 - [Owned writes](spec/vocabulary.md#execution-element-owned-writes): a holder that keeps its value writes it again among the next frame's writes, before the watches of that frame read it, where it wrote it in a frame of its own.
 
 **Breaking:** nothing.
@@ -426,7 +426,7 @@ DOMQL moves to Nexo's language `1.0.0-beta.20`, whose host calls take function a
 
 **Executions**
 
-- [Kept functions](spec/vocabulary.md#extension-modules-kept-functions): a host call's function argument reaches its implementation as a function it keeps and calls later, each call reading the page as it is then and reading alone. DOMQL ends it as the execution keeping it ends: a continuous execution's instance ending or accepting other arguments, a once execution's answer settling, a subscription ending; a call afterwards fails with Nexo's NEXO5051, as [D61](docs/decisions.md#d61) records.
+- [Kept functions](spec/vocabulary.md#extension-modules-kept-functions): a host call's function argument reaches its implementation as a function it keeps and calls later, each call reading the page as it is then and reading alone. DOMQL ends it as the execution keeping it ends: a continuous execution's instance ending or accepting other arguments, a once execution's answer settling, a subscription ending; a call afterwards fails with Nexo's NEXO5051, as [D61](DECISIONS.md#d61) records.
 - A host call declaring an expression or a predicate parameter is refused with Nexo's NEXO4056, which refused a function parameter too.
 
 **Breaking:** nothing.
@@ -441,8 +441,8 @@ DOMQL states how a host call's options reach its implementation: a null passed a
 
 **Executions**
 
-- [Arguments](spec/vocabulary.md#extension-modules): a skipped preparation is one whose receiver is null, or an argument whose parameter propagates null is null; a null argument whose parameter accepts null is passed as it stands, as a bound of null meaning the viewport, as [D59](docs/decisions.md#d59) records. DOMQL's documents said any null argument skips the call, which its preparation never did.
-- [Arguments](spec/vocabulary.md#extension-modules): an option of a structured type, written in place as an object expression, reaches the implementation as that type's frozen data, its reference fields holding the elements they name, as [D60](docs/decisions.md#d60) records.
+- [Arguments](spec/vocabulary.md#extension-modules): a skipped preparation is one whose receiver is null, or an argument whose parameter propagates null is null; a null argument whose parameter accepts null is passed as it stands, as a bound of null meaning the viewport, as [D59](DECISIONS.md#d59) records. DOMQL's documents said any null argument skips the call, which its preparation never did.
+- [Arguments](spec/vocabulary.md#extension-modules): an option of a structured type, written in place as an object expression, reaches the implementation as that type's frozen data, its reference fields holding the elements they name, as [D60](DECISIONS.md#d60) records.
 
 **Breaking:** nothing.
 
@@ -456,8 +456,8 @@ DOMQL states where a module keeps what it holds for a document, and a member wha
 
 **The environment**
 
-- [State per document](spec/vocabulary.md#extension-modules-state-per-document): a module keeps it by `env.document` in a `WeakMap` of its own, one for each document across every instance of DOMQL that registers the module, never reset by DOMQL, which offers no hook at a document's first use or last release, as [D57](docs/decisions.md#d57) records.
-- [History per holder](spec/vocabulary.md#extension-modules-history-per-holder): the environment is one per operation, so a captured member keys its history by its environment and its receiver, each watch, wait and subscription keeping its own, as [D58](docs/decisions.md#d58) records.
+- [State per document](spec/vocabulary.md#extension-modules-state-per-document): a module keeps it by `env.document` in a `WeakMap` of its own, one for each document across every instance of DOMQL that registers the module, never reset by DOMQL, which offers no hook at a document's first use or last release, as [D57](DECISIONS.md#d57) records.
+- [History per holder](spec/vocabulary.md#extension-modules-history-per-holder): the environment is one per operation, so a captured member keys its history by its environment and its receiver, each watch, wait and subscription keeping its own, as [D58](DECISIONS.md#d58) records.
 
 **Breaking:** nothing.
 
@@ -471,15 +471,15 @@ DOMQL gives module code its observations, its animation frames, its instance and
 
 **The environment**
 
-- [`env.observe` and `env.frame`](spec/vocabulary.md#extension-modules-environment): module code holds an observation through the window's shared observations, a mutation notifying at its delivery, and runs a write in the next animation frame before the watches DOMQL evaluates in it read, or a read among them, as [D53](docs/decisions.md#d53) records.
-- [`env.domql`](spec/vocabulary.md#extension-modules-environment): the instance of DOMQL the operation belongs to. While a query is evaluated, `executeAsync` and `run`, and an operation environment's `observe`, `frame` and `measureUnder`, are refused with `DOMQL5021`, as [D54](docs/decisions.md#d54) records.
-- [`env.measureUnder(element, { class }, read)`](spec/vocabulary.md#extension-modules-environment): a transient measurement, which DOMQL's own mutation observers never hear, for an observation type while a watch runs, as [D55](docs/decisions.md#d55) records.
+- [`env.observe` and `env.frame`](spec/vocabulary.md#extension-modules-environment): module code holds an observation through the window's shared observations, a mutation notifying at its delivery, and runs a write in the next animation frame before the watches DOMQL evaluates in it read, or a read among them, as [D53](DECISIONS.md#d53) records.
+- [`env.domql`](spec/vocabulary.md#extension-modules-environment): the instance of DOMQL the operation belongs to. While a query is evaluated, `executeAsync` and `run`, and an operation environment's `observe`, `frame` and `measureUnder`, are refused with `DOMQL5021`, as [D54](DECISIONS.md#d54) records.
+- [`env.measureUnder(element, { class }, read)`](spec/vocabulary.md#extension-modules-environment): a transient measurement, which DOMQL's own mutation observers never hear, for an observation type while a watch runs, as [D55](DECISIONS.md#d55) records.
 - [An observation's environment](spec/vocabulary.md#extension-modules-observation-environment): an observation type's implementation receives the window's own, whose tools it may always use.
 - `DOMQL2010`, `DOMQL2011` and `DOMQL2012` refuse what `observe`, `frame` and `measureUnder` don't take.
 
 **Observations**
 
-- [`frame`](spec/vocabulary.md#observations-types): continuous measurement, invalidating what reads it at the start of each animation frame while it is held, its cost measured, as [D56](docs/decisions.md#d56) records.
+- [`frame`](spec/vocabulary.md#observations-types): continuous measurement, invalidating what reads it at the start of each animation frame while it is held, its cost measured, as [D56](DECISIONS.md#d56) records.
 
 **Watches**
 
@@ -497,7 +497,7 @@ DOMQL lets a behavior's module offer what the behavior holds as members, which a
 
 **Behaviors**
 
-- [State](spec/behaviors.md#behaviors-state): a member the evaluator invokes declaring `behavior` reads the state that behavior offers, its implementation receiving the instance running for the environment's owner on its receiver, or null, as [D52](docs/decisions.md#d52) records. A behavior's implementation receives `notify()`, which says what it offers may have changed.
+- [State](spec/behaviors.md#behaviors-state): a member the evaluator invokes declaring `behavior` reads the state that behavior offers, its implementation receiving the instance running for the environment's owner on its receiver, or null, as [D52](DECISIONS.md#d52) records. A behavior's implementation receives `notify()`, which says what it offers may have changed.
 
 **Observations**
 
@@ -515,9 +515,9 @@ DOMQL delivers a behavior's occurrences to the subscriptions of its module's eve
 
 **Behaviors**
 
-- [Occurrences](spec/behaviors.md#behaviors-occurrences): an event source declaring `behavior` is carried out by DOMQL. A behavior's implementation receives `deliver(source, value)`, and every subscription of that source listening for its owner on its receiver hears it, from every instance running there, in the order delivered and never coalesced, through the behavior's replacement and release, as [D49](docs/decisions.md#d49) records. `domql.createModule` refuses such a source declaring an `impl` or parameters, `DOMQL4013`.
-- [Acknowledgment](spec/behaviors.md#behaviors-acknowledgment): `deliver` answers a promise that settles once each subscription has applied the occurrence, a handler's returned promise included, and rejects with `DOMQL5017` to `DOMQL5020` where nothing applied it, as [D50](docs/decisions.md#d50) records. The `deliver` of a module's own event source answers it too.
-- [Handling inside the native dispatch](spec/behaviors.md#behaviors-synchronous-handling): `deliver` projects and calls every handler before it returns, and never throws into the listener that delivers, as [D51](docs/decisions.md#d51) records.
+- [Occurrences](spec/behaviors.md#behaviors-occurrences): an event source declaring `behavior` is carried out by DOMQL. A behavior's implementation receives `deliver(source, value)`, and every subscription of that source listening for its owner on its receiver hears it, from every instance running there, in the order delivered and never coalesced, through the behavior's replacement and release, as [D49](DECISIONS.md#d49) records. `domql.createModule` refuses such a source declaring an `impl` or parameters, `DOMQL4013`.
+- [Acknowledgment](spec/behaviors.md#behaviors-acknowledgment): `deliver` answers a promise that settles once each subscription has applied the occurrence, a handler's returned promise included, and rejects with `DOMQL5017` to `DOMQL5020` where nothing applied it, as [D50](DECISIONS.md#d50) records. The `deliver` of a module's own event source answers it too.
+- [Handling inside the native dispatch](spec/behaviors.md#behaviors-synchronous-handling): `deliver` projects and calls every handler before it returns, and never throws into the listener that delivers, as [D51](DECISIONS.md#d51) records.
 
 **Breaking:** an event source's `deliver` answers a promise where it answered nothing. A source that ignored what it answered goes on as it was; one that relied on its answering nothing reads the promise instead.
 
@@ -531,9 +531,9 @@ DOMQL carries every operation out for an owner, and a module's commands reach th
 
 **Behaviors**
 
-- [The owner](spec/behaviors.md#behaviors-the-owner): every operation takes an `owner` option, any value, null by default, which every implementation it reaches receives as `env.owner`, as [D47](docs/decisions.md#d47) records.
+- [The owner](spec/behaviors.md#behaviors-the-owner): every operation takes an `owner` option, any value, null by default, which every implementation it reaches receives as `env.owner`, as [D47](DECISIONS.md#d47) records.
 - [The environment](spec/vocabulary.md#extension-modules-environment): an operation gives every implementation it reaches one frozen environment, from its start to its end, a continuous execution's every update included.
-- [Commands](spec/behaviors.md#behaviors-commands): a once execution declaring `behavior` reaches the running instance of that continuous execution of its module, for its owner on its receiver, the latest where several run, and rejects with `DOMQL5016` where none does, as [D48](docs/decisions.md#d48) records. `domql.createModule` refuses a `behavior` on any other declaration, `DOMQL4011`, and one naming no continuous execution of the module, `DOMQL4012`.
+- [Commands](spec/behaviors.md#behaviors-commands): a once execution declaring `behavior` reaches the running instance of that continuous execution of its module, for its owner on its receiver, the latest where several run, and rejects with `DOMQL5016` where none does, as [D48](DECISIONS.md#d48) records. `domql.createModule` refuses a `behavior` on any other declaration, `DOMQL4011`, and one naming no continuous execution of the module, `DOMQL4012`.
 
 **Breaking:** every environment holds `owner` beside `window` and `document`, and a continuous execution's is one object through its updates. An implementation that compared its environment whole reads the members it needs instead.
 
@@ -557,7 +557,7 @@ DOMQL shows a file the user chose as an element's source.
 
 **Executions**
 
-- [`ownFileSource({ input, index, restore })`](spec/vocabulary.md#execution-element-ownfilesource) holds an element's `src` at an object URL of the file a file input holds, an owned write whose URL is the execution's own, revoked once the source no longer shows it, as [D44](docs/decisions.md#d44) records.
+- [`ownFileSource({ input, index, restore })`](spec/vocabulary.md#execution-element-ownfilesource) holds an element's `src` at an object URL of the file a file input holds, an owned write whose URL is the execution's own, revoked once the source no longer shows it, as [D44](DECISIONS.md#d44) records.
 
 <a id="v1-0-0-alpha-299"></a>
 
@@ -569,7 +569,7 @@ DOMQL places the document's selection around a node, around its contents or at a
 
 **Executions**
 
-- [`Domql.document.selection?.select({ node })`, `selectContents({ node, collapse })` and `collapse({ node, offset })`](spec/vocabulary.md#execution-document-selection-placement) place the document's selection, which the selection read of it stands for, and answer whether the selection holds the place, as [D43](docs/decisions.md#d43) records.
+- [`Domql.document.selection?.select({ node })`, `selectContents({ node, collapse })` and `collapse({ node, offset })`](spec/vocabulary.md#execution-document-selection-placement) place the document's selection, which the selection read of it stands for, and answer whether the selection holds the place, as [D43](DECISIONS.md#d43) records.
 
 <a id="v1-0-0-alpha-298"></a>
 
@@ -581,7 +581,7 @@ DOMQL dispatches an event of the page's own.
 
 **Executions**
 
-- [`dispatch({ type, bubbles, detail })`](spec/vocabulary.md#execution-dispatch), of an element, the document and the window, dispatches a cancelable `CustomEvent` and answers whether a listener cancelled it, as [D42](docs/decisions.md#d42) records.
+- [`dispatch({ type, bubbles, detail })`](spec/vocabulary.md#execution-dispatch), of an element, the document and the window, dispatches a cancelable `CustomEvent` and answers whether a listener cancelled it, as [D42](DECISIONS.md#d42) records.
 
 <a id="v1-0-0-alpha-297"></a>
 
@@ -593,9 +593,9 @@ DOMQL writes and reads the clipboard, downloads, prints, shares and plays media,
 
 **Executions**
 
-- [`Domql.window.writeClipboard(text)` and `readClipboard({ types })`](spec/vocabulary.md#execution-window-writeclipboard-readclipboard), [`download({ name, content, type })`](spec/vocabulary.md#execution-window-download), [`print()`](spec/vocabulary.md#execution-window-print) and [`requestShare({ title, text, url })`](spec/vocabulary.md#execution-window-requestshare), each stating what it needs of the user's activation, as [D40](docs/decisions.md#d40) records.
+- [`Domql.window.writeClipboard(text)` and `readClipboard({ types })`](spec/vocabulary.md#execution-window-writeclipboard-readclipboard), [`download({ name, content, type })`](spec/vocabulary.md#execution-window-download), [`print()`](spec/vocabulary.md#execution-window-print) and [`requestShare({ title, text, url })`](spec/vocabulary.md#execution-window-requestshare), each stating what it needs of the user's activation, as [D40](DECISIONS.md#d40) records.
 - A media element's [`play()`, `pause()` and `writeMuted(muted)`](spec/vocabulary.md#execution-element-play-pause-writemuted): `play` answers `"playing"`, `"blocked"`, `"aborted"` or `"unsupported"`, and the others whether they changed it.
-- `readClipboardText()` is declined beside `readClipboard()`, and `writeCookie` declined, as [D41](docs/decisions.md#d41) records.
+- `readClipboardText()` is declined beside `readClipboard()`, and `writeCookie` declined, as [D41](DECISIONS.md#d41) records.
 
 <a id="v1-0-0-alpha-296"></a>
 
@@ -607,7 +607,7 @@ DOMQL writes a form control's state as the page's code does, firing no event.
 
 **Executions**
 
-- [`writeIndeterminate(indeterminate)`](spec/vocabulary.md#execution-element-writeindeterminate) answers whether it changed a checkbox, [`writeValue(value)`](spec/vocabulary.md#execution-element-writevalue) the value it replaced, and [`writeSelection({ start, end })`](spec/vocabulary.md#execution-element-writeselection) whether it placed the selection, an editable element's at offsets in its text; an element each doesn't apply to answers false or null, as [D39](docs/decisions.md#d39) records.
+- [`writeIndeterminate(indeterminate)`](spec/vocabulary.md#execution-element-writeindeterminate) answers whether it changed a checkbox, [`writeValue(value)`](spec/vocabulary.md#execution-element-writevalue) the value it replaced, and [`writeSelection({ start, end })`](spec/vocabulary.md#execution-element-writeselection) whether it placed the selection, an editable element's at offsets in its text; an element each doesn't apply to answers false or null, as [D39](DECISIONS.md#d39) records.
 
 <a id="v1-0-0-alpha-295"></a>
 
@@ -619,7 +619,7 @@ DOMQL owns writes to an element while they run: an attribute, a class, or an inl
 
 **Executions**
 
-- [`ownAttribute({ name, value, restore, keep })`, `ownClass({ name, present, restore, keep })` and `ownStyle({ property, value, restore, keep })`](spec/vocabulary.md#execution-element-owned-writes) are continuous executions, each holding one target of an element at its value while it runs, as [D38](docs/decisions.md#d38) records. The latest holder of a target applies its value and hands it back to the one before it as it ends; the last writes back the value it found where it restores, and a holder that keeps its value writes it again before the next frame where another writer changes it.
+- [`ownAttribute({ name, value, restore, keep })`, `ownClass({ name, present, restore, keep })` and `ownStyle({ property, value, restore, keep })`](spec/vocabulary.md#execution-element-owned-writes) are continuous executions, each holding one target of an element at its value while it runs, as [D38](DECISIONS.md#d38) records. The latest holder of a target applies its value and hands it back to the one before it as it ends; the last writes back the value it found where it restores, and a holder that keeps its value writes it again before the next frame where another writer changes it.
 
 <a id="v1-0-0-alpha-294"></a>
 
@@ -631,7 +631,7 @@ DOMQL captures a pointer to an element and releases it.
 
 **Executions**
 
-- [`capturePointer({ pointerId })` and `releasePointer({ pointerId })`](spec/vocabulary.md#execution-element-capturepointer-releasepointer) answer whether the element holds the capture afterwards and whether it released one it held, a pointer that is not active answering false, as [D37](docs/decisions.md#d37) records.
+- [`capturePointer({ pointerId })` and `releasePointer({ pointerId })`](spec/vocabulary.md#execution-element-capturepointer-releasepointer) answer whether the element holds the capture afterwards and whether it released one it held, a pointer that is not active answering false, as [D37](DECISIONS.md#d37) records.
 
 <a id="v1-0-0-alpha-293"></a>
 
@@ -643,7 +643,7 @@ DOMQL shows and hides popovers and dialogs.
 
 **Executions**
 
-- [`showPopover()` and `hidePopover()`](spec/vocabulary.md#execution-element-showpopover-hidepopover), and [`showModal()` and `close({ returnValue })`](spec/vocabulary.md#execution-element-showmodal-close), each answer whether they changed the element, and false, without calling the browser, where it is in the state asked for already, as [D36](docs/decisions.md#d36) records.
+- [`showPopover()` and `hidePopover()`](spec/vocabulary.md#execution-element-showpopover-hidepopover), and [`showModal()` and `close({ returnValue })`](spec/vocabulary.md#execution-element-showmodal-close), each answer whether they changed the element, and false, without calling the browser, where it is in the state asked for already, as [D36](DECISIONS.md#d36) records.
 
 <a id="v1-0-0-alpha-292"></a>
 
@@ -656,8 +656,8 @@ DOMQL's module declares its first executions: focusing an element and scrolling,
 **Executions**
 
 - [Built-in executions](spec/vocabulary.md#built-in-executions): DOMQL's module declares executions of its own, beside those an extension module declares, as [executions](spec/executions.md) set out, each carried out by `executeAsync`.
-- [`takeFocus({ preventScroll })`](spec/vocabulary.md#execution-element-takefocus) focuses an element and answers whether focus landed on it, as [D34](docs/decisions.md#d34) records.
-- [`scrollTo({ inline, block, behavior })` and `scrollBy(…)`](spec/vocabulary.md#execution-scrollto-scrollby), of an element and of the window, scroll along the axes of the box's writing mode, from its scroll origin under RTL too, and answer whether it moved; [`scrollIntoView({ block, inline, behavior })`](spec/vocabulary.md#execution-element-scrollintoview) answers whether the element is in view. Each answers once the scroll has ended, as [D35](docs/decisions.md#d35) records.
+- [`takeFocus({ preventScroll })`](spec/vocabulary.md#execution-element-takefocus) focuses an element and answers whether focus landed on it, as [D34](DECISIONS.md#d34) records.
+- [`scrollTo({ inline, block, behavior })` and `scrollBy(…)`](spec/vocabulary.md#execution-scrollto-scrollby), of an element and of the window, scroll along the axes of the box's writing mode, from its scroll origin under RTL too, and answer whether it moved; [`scrollIntoView({ block, inline, behavior })`](spec/vocabulary.md#execution-element-scrollintoview) answers whether the element is in view. Each answers once the scroll has ended, as [D35](DECISIONS.md#d35) records.
 
 <a id="v1-0-0-alpha-291"></a>
 
@@ -669,7 +669,7 @@ DOMQL delivers a key's repeat, composition and modifiers, and every event's time
 
 **Events**
 
-- [`KeyboardEvent`](spec/events.md#event-types) adds `repeat`, `isComposing`, the modifiers `ctrlKey`, `metaKey`, `altKey` and `shiftKey`, and `altGraphKey`, whether AltGr was held, which DOMQL reads through `getModifierState("AltGraph")`, as [D33](docs/decisions.md#d33) records.
+- [`KeyboardEvent`](spec/events.md#event-types) adds `repeat`, `isComposing`, the modifiers `ctrlKey`, `metaKey`, `altKey` and `shiftKey`, and `altGraphKey`, whether AltGr was held, which DOMQL reads through `getModifierState("AltGraph")`, as [D33](DECISIONS.md#d33) records.
 - Every event type holds `timeStamp`, `defaultPrevented` and `composedPath`, the elements the event passes through from its target outwards, shadow roots, the document and the window left out. A module's own event type declares those it reads.
 
 **Breaking:** a module's host call that supplies a value of one of DOMQL's event types, as an execution answering a `Domql.DomEvent`, supplies `timeStamp`, `defaultPrevented` and `composedPath` as well.
@@ -684,9 +684,9 @@ DOMQL delivers the events of focus, editing, the clipboard, composition, present
 
 **Events**
 
-- [Event types](spec/events.md#event-types): `focusin` and `focusout`, beside `focus` and `blur`, are each a `FocusEvent { target, relatedTarget }`, the element focus leaves or moves to, as [D30](docs/decisions.md#d30) records; `focus` and `blur` were a `DomEvent`.
-- `beforeinput` and `input` are an `InputEvent { target, inputType, data, isComposing }`, its kind `""` for an input event that names none, as a select fires; `paste`, `copy` and `cut` a `ClipboardEvent { target, types }`; `compositionstart` and `compositionend` a `CompositionEvent { target, data }`; and `selectionchange` a `DomEvent`, as [D31](docs/decisions.md#d31) records. `input` was a `DomEvent`.
-- `beforetoggle` and `toggle` are a `ToggleEvent { target, oldState, newState }`; `animationstart`, `animationend` and `animationcancel` an `AnimationEvent { target, animationName }`; and `close`, `cancel`, `load`, `error`, `play`, `pause`, `volumechange` and `ended` a `DomEvent`, as [D32](docs/decisions.md#d32) records.
+- [Event types](spec/events.md#event-types): `focusin` and `focusout`, beside `focus` and `blur`, are each a `FocusEvent { target, relatedTarget }`, the element focus leaves or moves to, as [D30](DECISIONS.md#d30) records; `focus` and `blur` were a `DomEvent`.
+- `beforeinput` and `input` are an `InputEvent { target, inputType, data, isComposing }`, its kind `""` for an input event that names none, as a select fires; `paste`, `copy` and `cut` a `ClipboardEvent { target, types }`; `compositionstart` and `compositionend` a `CompositionEvent { target, data }`; and `selectionchange` a `DomEvent`, as [D31](DECISIONS.md#d31) records. `input` was a `DomEvent`.
+- `beforetoggle` and `toggle` are a `ToggleEvent { target, oldState, newState }`; `animationstart`, `animationend` and `animationcancel` an `AnimationEvent { target, animationName }`; and `close`, `cancel`, `load`, `error`, `play`, `pause`, `volumechange` and `ended` a `DomEvent`, as [D32](DECISIONS.md#d32) records.
 
 <a id="v1-0-0-alpha-289"></a>
 
@@ -698,8 +698,8 @@ DOMQL delivers the events of a pointer, a touch, the wheel and a drag, with the 
 
 **Events**
 
-- [Event types](spec/events.md#event-types): `dblclick`, `pointermove`, `pointercancel` and `lostpointercapture` are each a `PointerEvent`, which adds `pointerId`, `detail`, `timeStamp` and the modifiers `ctrlKey`, `metaKey`, `altKey` and `shiftKey`; its `pointerId` and `pointerType` are null where the event carries no pointer, as [D28](docs/decisions.md#d28) records.
-- `touchstart` and `touchmove` are a `TouchEvent { target, touches, timeStamp }`, each touch a `Touch { identifier, clientX, clientY }`; `wheel` a `WheelEvent { target, deltaX, deltaY, deltaMode, timeStamp }`; and `dragstart`, `dragenter`, `dragover`, `dragleave` and `dragend` beside `drop` a `DragEvent`, which adds `types`, `timeStamp` and the modifiers, as [D29](docs/decisions.md#d29) records.
+- [Event types](spec/events.md#event-types): `dblclick`, `pointermove`, `pointercancel` and `lostpointercapture` are each a `PointerEvent`, which adds `pointerId`, `detail`, `timeStamp` and the modifiers `ctrlKey`, `metaKey`, `altKey` and `shiftKey`; its `pointerId` and `pointerType` are null where the event carries no pointer, as [D28](DECISIONS.md#d28) records.
+- `touchstart` and `touchmove` are a `TouchEvent { target, touches, timeStamp }`, each touch a `Touch { identifier, clientX, clientY }`; `wheel` a `WheelEvent { target, deltaX, deltaY, deltaMode, timeStamp }`; and `dragstart`, `dragenter`, `dragover`, `dragleave` and `dragend` beside `drop` a `DragEvent`, which adds `types`, `timeStamp` and the modifiers, as [D29](DECISIONS.md#d29) records.
 - `on` reads `pointerId`, `pointerType`, `touches` and `types` for every event it delivers, where no property of the event answers them as data.
 
 **Breaking:** a click the keyboard caused answers a null `pointerType`, where it answered `""`.
@@ -714,7 +714,7 @@ DOMQL listens to an event in the capture phase, as it travels to its target, for
 
 **Events**
 
-- [`on(type, options?)`](spec/events.md#event-sources) takes `{ capture = true }`, a [`Listening`](spec/vocabulary.md#vocabulary-types), and listens as an event is captured on its way to its target, before any listener nearer the target runs, so it observes an event a listener there stops; without it, `on` listens at the target and as the event bubbles, as before, as [D27](docs/decisions.md#d27) records. Either way it listens passively.
+- [`on(type, options?)`](spec/events.md#event-sources) takes `{ capture = true }`, a [`Listening`](spec/vocabulary.md#vocabulary-types), and listens as an event is captured on its way to its target, before any listener nearer the target runs, so it observes an event a listener there stops; without it, `on` listens at the target and as the event bubbles, as before, as [D27](DECISIONS.md#d27) records. Either way it listens passively.
 
 <a id="v1-0-0-alpha-287"></a>
 
@@ -741,7 +741,7 @@ DOMQL observes a selector for what it reads, so a watch of `all`, `first`, `matc
 
 **Vocabulary**
 
-- [Observation types](spec/vocabulary.md#observations-types): `selector`, what a selector reads in a tree: its structure and the attributes the selector tests, focus where it tests focus and popovers where it tests `:popover-open`, as [D26](docs/decisions.md#d26) records.
+- [Observation types](spec/vocabulary.md#observations-types): `selector`, what a selector reads in a tree: its structure and the attributes the selector tests, focus where it tests focus and popovers where it tests `:popover-open`, as [D26](DECISIONS.md#d26) records.
 - [`matches`](spec/vocabulary.md#function-element-matches), [`closest`](spec/vocabulary.md#function-element-closest), [`first` and `all`](spec/vocabulary.md#function-node-first-all), and a range's [`all`](spec/vocabulary.md#function-range-all), observe it. They observed every attribute of their tree, and focus and popovers whatever their selector; an attribute their selector never tests, as a `tabindex` written in the tree, no longer evaluates a watch again.
 
 <a id="v1-0-0-alpha-285"></a>
@@ -754,8 +754,8 @@ DOMQL reads the limits of a box's size in pixels and the files a file input hold
 
 **Vocabulary**
 
-- [`sizeLimits`](spec/vocabulary.md#property-element-sizelimits) answers a `SizeLimits { minWidth, minHeight, maxWidth, maxHeight }` in CSS pixels, each null where the computed limit is no length, as [D24](docs/decisions.md#d24) records.
-- [`files`](spec/vocabulary.md#property-element-files) answers a file input's `List<File>`, each `File { name, bytes, type, lastModified }`, as [D25](docs/decisions.md#d25) records.
+- [`sizeLimits`](spec/vocabulary.md#property-element-sizelimits) answers a `SizeLimits { minWidth, minHeight, maxWidth, maxHeight }` in CSS pixels, each null where the computed limit is no length, as [D24](DECISIONS.md#d24) records.
+- [`files`](spec/vocabulary.md#property-element-files) answers a file input's `List<File>`, each `File { name, bytes, type, lastModified }`, as [D25](DECISIONS.md#d25) records.
 
 <a id="v1-0-0-alpha-284"></a>
 
@@ -767,9 +767,9 @@ DOMQL reads an element's siblings and place, whether a node holds another, a poi
 
 **Vocabulary**
 
-- [`previousSibling`, `nextSibling`](spec/vocabulary.md#property-element-siblings) and [`index`](spec/vocabulary.md#property-element-index) answer an element's neighbours and its place among its parent's child elements, and [`contains(other)`](spec/vocabulary.md#function-node-contains) whether a node holds another, as [D22](docs/decisions.md#d22) records.
+- [`previousSibling`, `nextSibling`](spec/vocabulary.md#property-element-siblings) and [`index`](spec/vocabulary.md#property-element-index) answer an element's neighbours and its place among its parent's child elements, and [`contains(other)`](spec/vocabulary.md#function-node-contains) whether a node holds another, as [D22](DECISIONS.md#d22) records.
 - [`hasPointerCapture(pointerId)`](spec/vocabulary.md#function-element-haspointercapture) answers whether an element holds a pointer's capture, observed through the capture events.
-- [`Domql.window.location`](spec/vocabulary.md#property-window-location) answers a `Location { href, pathname, search, hash }`, and [`shortcutModifier`](spec/vocabulary.md#property-window-shortcutmodifier) `"Meta"` or `"Control"`, as [D23](docs/decisions.md#d23) records.
+- [`Domql.window.location`](spec/vocabulary.md#property-window-location) answers a `Location { href, pathname, search, hash }`, and [`shortcutModifier`](spec/vocabulary.md#property-window-shortcutmodifier) `"Meta"` or `"Control"`, as [D23](DECISIONS.md#d23) records.
 - [Observation types](spec/vocabulary.md#observations-types): `navigation`, the window's URL, through the Navigation API where the browser offers it.
 
 <a id="v1-0-0-alpha-283"></a>
@@ -784,8 +784,8 @@ DOMQL reads the document's selection and the range it holds, and follows a selec
 
 - [`Domql.document.selection`](spec/vocabulary.md#property-document-selection) answers a `DocumentSelection { type, collapsed, rangeCount, anchorElement, focusElement, range }`, read through an object expression since it holds references.
 - [`Range`](spec/vocabulary.md#vocabulary-types) is a reference type with [`rect`](spec/vocabulary.md#property-range-rect), `collapsed`, `text`, `startElement`, `endElement`, `commonAncestor`, [`intersects(node)`](spec/vocabulary.md#function-range-intersects), [`all(selector)`](spec/vocabulary.md#function-range-all) and [`offsetsIn(element)`](spec/vocabulary.md#function-range-offsetsin), and DOMQL's `typeOf` recognizes a range a host binds.
-- [`selection`](spec/vocabulary.md#property-element-selection) answers, for an element whose content is editable, the document's selection as offsets in its text, as [D21](docs/decisions.md#d21) records.
-- `selection` and `hasSelection` are observable: the browser fires `selectionchange` for a selection the page's code sets, and they observe their subtree for the nodes that take a selection with them, as [D20](docs/decisions.md#d20) records. A watch of either needs no partial observation.
+- [`selection`](spec/vocabulary.md#property-element-selection) answers, for an element whose content is editable, the document's selection as offsets in its text, as [D21](DECISIONS.md#d21) records.
+- `selection` and `hasSelection` are observable: the browser fires `selectionchange` for a selection the page's code sets, and they observe their subtree for the nodes that take a selection with them, as [D20](DECISIONS.md#d20) records. A watch of either needs no partial observation.
 
 <a id="v1-0-0-alpha-282"></a>
 
@@ -798,14 +798,14 @@ DOMQL reads what a user entered, an element's text, markup, name, classes and de
 **Vocabulary**
 
 - [`value`](spec/vocabulary.md#property-element-value) answers the value of an `input`, a `textarea` or a `select`, and null for any other element.
-- [`indeterminate()`](spec/vocabulary.md#boolean-function-element-indeterminate) and [`autofilled()`](spec/vocabulary.md#boolean-function-element-autofilled) test `:indeterminate` and `:autofill`; no observation follows autofill itself, as [D17](docs/decisions.md#d17) records.
-- [`text`](spec/vocabulary.md#property-element-text) and [`html`](spec/vocabulary.md#property-element-html) answer a subtree's text and markup, as [D15](docs/decisions.md#d15) records.
-- [`localName`](spec/vocabulary.md#property-element-localname), [`classes`](spec/vocabulary.md#property-element-classes) and [`inlineStyle[property]`](spec/vocabulary.md#function-element-inlinestyle) answer an element's name, its class list and its declared style, as [D16](docs/decisions.md#d16) records.
-- [`playback`](spec/vocabulary.md#property-element-playback) answers a media element's playback, observed through its media events, as [D18](docs/decisions.md#d18) records.
+- [`indeterminate()`](spec/vocabulary.md#boolean-function-element-indeterminate) and [`autofilled()`](spec/vocabulary.md#boolean-function-element-autofilled) test `:indeterminate` and `:autofill`; no observation follows autofill itself, as [D17](DECISIONS.md#d17) records.
+- [`text`](spec/vocabulary.md#property-element-text) and [`html`](spec/vocabulary.md#property-element-html) answer a subtree's text and markup, as [D15](DECISIONS.md#d15) records.
+- [`localName`](spec/vocabulary.md#property-element-localname), [`classes`](spec/vocabulary.md#property-element-classes) and [`inlineStyle[property]`](spec/vocabulary.md#function-element-inlinestyle) answer an element's name, its class list and its declared style, as [D16](DECISIONS.md#d16) records.
+- [`playback`](spec/vocabulary.md#property-element-playback) answers a media element's playback, observed through its media events, as [D18](DECISIONS.md#d18) records.
 
 **Watches**
 
-- [Following a change a member misses](spec/watches.md#dependencies-following-what-a-member-misses): a body's local that reads a member observing the change, as `text` does an edit, makes a watch follow it, as [D19](docs/decisions.md#d19) records.
+- [Following a change a member misses](spec/watches.md#dependencies-following-what-a-member-misses): a body's local that reads a member observing the change, as `text` does an edit, makes a watch follow it, as [D19](DECISIONS.md#d19) records.
 
 <a id="v1-0-0-alpha-281"></a>
 
@@ -817,9 +817,9 @@ DOMQL reads the focused element, an element's direction, and whether an element 
 
 **Vocabulary**
 
-- [`Domql.document.activeElement`](spec/vocabulary.md#property-document-activeelement) answers the focused element through open shadow roots, and null while no element has focus, as [D12](docs/decisions.md#d12) records.
-- [`direction`](spec/vocabulary.md#property-element-direction) answers `"ltr"` or `"rtl"` as `dir` decides it along an element's ancestry, the document element's included, as [D13](docs/decisions.md#d13) records.
-- [`displayed()`](spec/vocabulary.md#boolean-function-element-displayed) answers whether the browser renders a box for an element, and [`focusable()`](spec/vocabulary.md#boolean-function-element-focusable) whether it can take focus, as [D14](docs/decisions.md#d14) records.
+- [`Domql.document.activeElement`](spec/vocabulary.md#property-document-activeelement) answers the focused element through open shadow roots, and null while no element has focus, as [D12](DECISIONS.md#d12) records.
+- [`direction`](spec/vocabulary.md#property-element-direction) answers `"ltr"` or `"rtl"` as `dir` decides it along an element's ancestry, the document element's included, as [D13](DECISIONS.md#d13) records.
+- [`displayed()`](spec/vocabulary.md#boolean-function-element-displayed) answers whether the browser renders a box for an element, and [`focusable()`](spec/vocabulary.md#boolean-function-element-focusable) whether it can take focus, as [D14](DECISIONS.md#d14) records.
 
 <a id="v1-0-0-alpha-280"></a>
 
@@ -834,7 +834,7 @@ DOMQL reads how far a box is scrolled, the box that scrolls it and its padding b
 - [`scroll`](spec/vocabulary.md#property-element-scroll), of an element and [of the window](spec/vocabulary.md#property-window-scroll), answers how far it is scrolled along each axis of its writing mode: a `Scroll { inline, block }`, each a `ScrollAxis { offset, extent, viewport }`, its offset from the start of its content under RTL too.
 - [`scrollContainer({ axis })`](spec/vocabulary.md#function-element-scrollcontainer) answers the nearest flat-tree ancestor the user can scroll, along an axis or either.
 - [`clientRect`](spec/vocabulary.md#property-element-clientrect) answers an element's padding box without scrollbars, relative to the layout viewport.
-- [Tolerance](spec/vocabulary.md#vocabulary-tolerance): every member that measures layout in CSS pixels declares a tolerance of 0.05, `rect`, `rectRelativeTo`, `size`, `clientSize` and `grid` among them, as [D8](docs/decisions.md#d8) records.
+- [Tolerance](spec/vocabulary.md#vocabulary-tolerance): every member that measures layout in CSS pixels declares a tolerance of 0.05, `rect`, `rectRelativeTo`, `size`, `clientSize` and `grid` among them, as [D8](DECISIONS.md#d8) records.
 - [Observation targets](spec/vocabulary.md#observations-targets): `children`, each child element of the receiver, whose child list DOMQL observes beside them. A `resize` of a document observes its root element.
 - `readonly`, `textEditable` and `selection` name the input type `number` as HTML does; the specification wrote `Number`.
 
@@ -918,7 +918,7 @@ DOMQL moves from Lexica's language `1.0.0-alpha.33` to Nexo's beta, the language
 
 - [Queries](spec/queries.md#a-query-at-a-glance): queries write Lexica's indexer forms. A named indexer is `panel.attribute["id"]`, a type's unnamed indexer `panel["data-key"]`, and a property read by a computed name `panel.[name]`.
 
-**Implemented in two steps:** the PascalCase type names and the indexer forms here, and the declared node types with the [migration to Nexo](docs/features-status.md#migration-to-nexo), in `1.0.0-alpha.278`.
+**Implemented in two steps:** the PascalCase type names and the indexer forms here, and the declared node types with the [migration to Nexo](https://github.com/FormaUI/DOMQL/blob/ddf3eaac661c0443347243763b2bc2018da87129/docs/features-status.md#migration-to-nexo), in `1.0.0-alpha.278`.
 
 **Breaking:**
 

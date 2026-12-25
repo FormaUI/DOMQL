@@ -149,8 +149,11 @@ const DOCUMENTS = {
         { about: 'where an element stands', results: { 0: { index: 0, next: 'a2', inPanel: true } } },
         { about: 'a built-in execution' },
     ],
-    'docs/domql-design.md': [],
-    'docs/features-status.md': [],
+    'docs/accepted/domql-design.md': [],
+    'docs/roadmap.md': [],
+    'docs/catalog.md': [],
+    'DECISIONS.md': [],
+    'REQUESTS.md': [],
     'README.md': [],
     'CHANGELOG.md': [],
 };

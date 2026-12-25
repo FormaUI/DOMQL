@@ -10,7 +10,6 @@
         "packagesArtifact": "packages",
         "name": "DOMQL",
         "environment": "release",
-        "nugetUser": "soyeyalon",
-        "timeoutMinutes": 60
+        "nugetUser": "soyeyalon"
     }
 }

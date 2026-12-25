@@ -23,25 +23,29 @@ permissions:
 # Where Playwright keeps the browsers it installs, so the run can cache them.
 env:
   PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright
-  # The Dev-Workflows checkout the documents' check reads the release's commit from.
+  # The Dev-Workflows checkout the link test reads the release's commit from, and the documentation standard's check runs from.
   DEV_WORKFLOWS_SOURCE: ${{ github.workspace }}/dev-workflows
 
 # Each action is pinned to the commit of the release named in its comment.
 jobs:
-  # The documents' checks: every link a document gives, its examples and the versions it names. The library's unit tests hold them, so they run alone only where the nightly run's change reaches the documents and not the library.
+  # The documents' checks: every link a document gives, its examples and the versions it names, and the documentation standard's check. The library's gate holds them, so they run alone only where the change reaches the documents and not the library.
   documents:
     name: Documents
     if: inputs.documents
     runs-on: ubuntu-24.04
-    # DOMQL's link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag. It reads the commit the workflows pin Dev-Workflows' actions to from a Dev-Workflows checkout at the release DOMQL follows, the job's third.
+    # 10 minutes, the least a job's limit may be: its checks are a part of the library's full gate, which ran for 67 seconds of that job's longest run.
+    timeout-minutes: 10
+    # DOMQL's link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag. It reads the commit the workflows pin Dev-Workflows' actions to from a Dev-Workflows checkout at the release DOMQL follows, the job's third, which the documentation standard's check runs from.
     defaults:
       run:
         working-directory: formaui-net.DOMQL
     steps:
+      # DOMQL's whole history, since its documents link to a commit a record of the past names, and to the release's tag once it is cut, which the link test reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.commit }}
           path: formaui-net.DOMQL
+          fetch-depth: 0
 
       # The tag of the Nexo release DOMQL builds against, the version of Nexo's package the lock installs.
       - name: Read the Nexo release
@@ -91,22 +95,29 @@ jobs:
       - name: Check the documents
         run: npm run test:documents --prefix tests
 
+      - name: Check the documentation standard
+        shell: pwsh
+        run: ./scripts/Test-DocumentStandard.ps1
+
   library:
     name: Library
     if: inputs.library
     runs-on: ubuntu-24.04
+    # About twice its longest passing run, 19 minutes, 18 of them installing the browsers' system libraries; it takes about 3 otherwise.
+    timeout-minutes: 40
     env:
       KEEPS_PACKAGES: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/candidate' || startsWith(github.ref, 'refs/heads/release/')) }}
-    # DOMQL builds against Nexo's npm package, and its link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag. It reads the commit the workflows pin Dev-Workflows' actions to from a Dev-Workflows checkout at the release DOMQL follows, the job's third.
+    # DOMQL builds against Nexo's npm package, and its link test reads Nexo's documents at the release's tag from a checkout beside its own, formaui-net.Nexo beside formaui-net.DOMQL, so the job checks out both, Nexo at that tag. It reads the commit the workflows pin Dev-Workflows' actions to from a Dev-Workflows checkout at the release DOMQL follows, the job's third, which the documentation standard's check runs from.
     defaults:
       run:
         working-directory: formaui-net.DOMQL
     steps:
-      # The checked commit alone, since the sources declare every version and nothing reads the history.
+      # DOMQL's whole history, since its documents link to a commit a record of the past names, and to the release's tag once it is cut, which the link test reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.commit }}
           path: formaui-net.DOMQL
+          fetch-depth: 0
 
       # The tag of the Nexo release DOMQL builds against, the version of Nexo's package the lock installs.
       - name: Read the Nexo release
@@ -197,7 +208,7 @@ jobs:
           retention-days: 90
 
       # The record of the commit the run checked, the version it declares and each package the run keeps, by name and digest, which the release command and the release check read. It runs in DOMQL's checkout, whose artifacts/ holds the packages the run keeps alone.
-      - uses: AlonSoft-net/Dev-Workflows/actions/gate-record@8f7169d35fdfd6b28659db93aa68084febf7bee2 # v1.0.0-rc.3
+      - uses: AlonSoft-net/Dev-Workflows/actions/gate-record@cde30a55210337ba36012fe7cf4b4f89463bd062 # v1.0.0-rc.6
         if: env.KEEPS_PACKAGES == 'true'
         with:
           path: formaui-net.DOMQL

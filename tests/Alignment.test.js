@@ -12,8 +12,8 @@ const read = path => readFileSync(resolve(root, path), 'utf8');
 
 describe('Alignment', () => {
     const specification = read('spec/README.md');
-    const design = read('docs/domql-design.md');
-    const status = read('docs/features-status.md');
+    const design = read('docs/accepted/domql-design.md');
+    const catalog = read('docs/catalog.md');
     const project = read('nuget/Forma.DOMQL.csproj');
 
     it('has a specification and a design titled with the one version the specification describes, which its version line names', () => {
@@ -23,9 +23,9 @@ describe('Alignment', () => {
         expect(specification).toContain(`describes DOMQL's version \`${described}\``);
     });
 
-    it('follows the specification version its status table names, on the language version of the Nexo runtime it runs on, which the table names too', () => {
-        const [, specification] = status.match(/^\| DOMQL specification \| `([^`]+)` \|/m);
-        const [, language] = status.match(/^\| Nexo language \| `([^`]+)` \|/m);
+    it('follows the specification version the version table of its catalog names, on the language version of the Nexo runtime it runs on, which the table names too', () => {
+        const [, specification] = catalog.match(/^\| DOMQL specification \| `([^`]+)` \|/m);
+        const [, language] = catalog.match(/^\| Nexo language \| `([^`]+)` \|/m);
 
         expect(specification).toBe(domql.info.versions.specification);
         expect(language).toBe(domql.info.versions.language);

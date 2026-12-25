@@ -4,7 +4,7 @@
 
 DOMQL is a JavaScript library for querying the DOM, allowing you to read information from a document once or observe it as it changes. Its queries are written in [Nexo](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/spec/README.md).
 
-> **Preview.** No breaking redesign is planned, and a version that breaks what the one before it allowed says how to migrate. The runtime, `1.0.0-preview.6`, implements DOMQL's specification `1.0.0-preview.3` on Nexo's language `1.0.0-preview.3`, definition version 38. DOMQL declares the DOM as types of its own. It is published to npm and NuGet, as [installing it](#install) sets out, and you can also [build and try it locally](#build-and-try-it). See [the status overview](docs/features-status.md), and [what 1.0 requires](docs/features-status.md#what-1-0-requires).
+> **Preview.** No breaking redesign is planned, and a version that breaks what the one before it allowed says how to migrate. The runtime, `1.0.0-preview.6`, implements DOMQL's specification `1.0.0-preview.3` on Nexo's language `1.0.0-preview.3`, definition version 38. DOMQL declares the DOM as types of its own. It is published to npm and NuGet, as [installing it](#install) sets out, and you can also [build and try it locally](#build-and-try-it). See [the catalog](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/docs/catalog.md) for what is implemented, [the roadmap](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/docs/roadmap.md) for what comes next, and [what 1.0 requires](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/CONTRIBUTING.md#what-1-0-requires).
 
 ## Features
 
@@ -30,7 +30,7 @@ From npm, as ES modules that import Nexo from its own package, `@formaui-net/nex
 npm install @formaui-net/domql@preview
 ```
 
-From NuGet, as one bundle with Nexo inside it, which a .NET web application serves at `_content/domql/domql.js`, as the [library guide](nuget/README.md#install-and-load) sets out:
+From NuGet, as one bundle with Nexo inside it, which a .NET web application serves at `_content/domql/domql.js`, as the [library guide](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/nuget/README.md#install-and-load) sets out:
 
 ```sh
 dotnet add package formaui-net.DOMQL --prerelease
@@ -95,7 +95,7 @@ console.log(next.items[0].selected);     // true
 console.log(snapshot.items[0].selected); // false
 ```
 
-The source import above works when serving the repository; the [library guide](nuget/README.md#install-and-load) loads the packaged bundle, and goes on to watching, events, the language and extensions.
+The source import above works when serving the repository; the [library guide](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/nuget/README.md#install-and-load) loads the packaged bundle, and goes on to watching, events, the language and extensions.
 
 ## Why DOMQL
 
@@ -118,7 +118,7 @@ Each component that does this by hand repeats the work, and does it a little dif
 
 DOMQL makes that work one shared contract: it supplies the vocabulary, the observation, the scheduling and the delivery of results. Events and executions extend the same contract to what happens on the page, and to changes the caller asks for.
 
-DOMQL is explicit about what it can't follow. Each member declares whether its changes are observable, partly observable or unobserved. A watch of a partly observable member needs its caller's consent, and a watch of an unobserved one is refused, as [how a member changes](spec/watches.md#how-a-member-changes) sets out.
+DOMQL is explicit about what it can't follow. Each member declares whether its changes are observable, partly observable or unobserved. A watch of a partly observable member needs its caller's consent, and a watch of an unobserved one is refused, as [how a member changes](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/spec/watches.md#how-a-member-changes) sets out.
 
 Plain JavaScript stays the simpler choice for a small, local operation. A DOM utility library helps with each read or event, but the application still owns observing, scheduling and delivering. DOMQL earns its place when those responsibilities recur across an application.
 
@@ -131,7 +131,7 @@ Nexo also gives DOMQL control over what a query means, and sight of how it evalu
 | Stage | What DOMQL learns |
 | --- | --- |
 | Before evaluation | Which declarations a query may use, and whether their observations allow watching it. A member of a value of unknown type is checked against every declaration it could select. |
-| During evaluation | Each member the query actually reads, with its receiver and its arguments. A watch observes what its last evaluation read, starting and stopping observations as those reads change, as [dependencies](spec/watches.md#dependencies) sets out. |
+| During evaluation | Each member the query actually reads, with its receiver and its arguments. A watch observes what its last evaluation read, starting and stopping observations as those reads change, as [dependencies](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/spec/watches.md#dependencies) sets out. |
 | After evaluation | The result as immutable data, with metadata recording where each item came from, where a projection keeps it, which DOMQL uses to compare one result with the next. |
 
 A query is text or a definition, which DOMQL interprets without running it as JavaScript. So a query can be stored or generated, and the C# half, which waits for its design, is planned to send queries from .NET.
@@ -142,19 +142,22 @@ A JavaScript callback gives none of this by itself. A restricted JavaScript API,
 
 | Document | What it holds |
 | --- | --- |
-| [Library guide](nuget/README.md) | Install DOMQL, learn the language by example and use the API |
-| [DOMQL specification](spec/README.md) | Queries, the DOM's vocabulary, evaluating and watching a query, its results, events, executions, and the API |
+| [Library guide](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/nuget/README.md) | Install DOMQL, learn the language by example and use the API |
+| [DOMQL specification](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/spec/README.md) | Queries, the DOM's vocabulary, evaluating and watching a query, its results, events, executions, and the API |
 | [Nexo specification](https://github.com/FormaUI/Nexo/blob/v1.0.0-preview.5/spec/README.md) | The language DOMQL is written in, and its runtime, at the release DOMQL builds against |
-| [Version history](VERSION-HISTORY.md) | Each version of DOMQL, with the features it added and what it changed |
-| [Changelog](CHANGELOG.md) | Each release of the packages and what it changed |
-| [Design](docs/domql-design.md) | How DOMQL is built, and the decisions it did not take |
-| [Status](docs/features-status.md) | What is implemented, what is being built, and what remains |
-| [Contributing](CONTRIBUTING.md) | Report a bug, develop a change and run the checks |
-| [Security](SECURITY.md) | Report a vulnerability privately |
+| [Version history](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/VERSION-HISTORY.md) | Each version of DOMQL, with the features it added and what it changed |
+| [Changelog](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/CHANGELOG.md) | Each release of the packages and what it changed |
+| [Design](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/docs/accepted/domql-design.md) | How DOMQL is built, and the decisions it did not take |
+| [Catalog](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/docs/catalog.md) | What is implemented, and the contract that states each feature |
+| [Roadmap](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/docs/roadmap.md) | Where DOMQL stands and what comes next |
+| [Decisions](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/DECISIONS.md) | Each decision taken, who took it, why, and what was turned down |
+| [Requests](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/REQUESTS.md) | The requests DOMQL files with another project or answers for one |
+| [Contributing](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/CONTRIBUTING.md) | Report a bug, develop a change and run the checks |
+| [Security](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/SECURITY.md) | Report a vulnerability privately |
 
 ## Build and try it
 
-Clone the repository. You'll need Node.js with npm, PowerShell and the .NET SDK pinned in `nuget/global.json`; [CONTRIBUTING.md](CONTRIBUTING.md#set-up) has the details.
+Clone the repository. You'll need Node.js with npm, PowerShell and the .NET SDK pinned in `nuget/global.json`; [CONTRIBUTING.md](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/CONTRIBUTING.md#set-up) has the details.
 
 ```powershell
 ./build.ps1           # The build and the checks
@@ -166,4 +169,4 @@ The NuGet package supplies the bundle at `_content/domql/domql.js`, and the npm 
 
 ## License
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](https://github.com/FormaUI/DOMQL/blob/v1.0.0-preview.6/LICENSE).

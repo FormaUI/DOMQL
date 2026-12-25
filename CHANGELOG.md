@@ -11,8 +11,11 @@ Each release of DOMQL's packages, newest first. The npm package `@formaui-net/do
 
 *Unreleased · specification `1.0.0-preview.3` · Nexo language `1.0.0-preview.3` · definition format 38*
 
+### Changed behavior
+
 - Runs on Nexo's language `1.0.0-preview.3` from Nexo's release `1.0.0-preview.5`, on which its own module's manifest is made. npm installs Nexo's `1.0.0-preview.5` beside the npm package's `1.0.0-preview.5`, whose manifest was made on Nexo's `1.0.0-preview.4`, so that package checks DOMQL's module at every start. Beside Nexo's `1.0.0-preview.5`, this release skips those checks again.
 - A host's manifest made on Nexo's `1.0.0-preview.4` is read as another implementation's: every module given it is checked and every query resolved. `domql.prepare` makes one with the NuGet package's `1.0.0-preview.4` and `1.0.0-preview.5`, and with the npm package beside Nexo's `1.0.0-preview.4`. Prepare it again in the host's build, as [preparing ahead of time](spec/vocabulary.md#extension-modules-manifests) sets out.
+- The READMEs the packages ship, the repository's in the npm package and the library guide in the NuGet package, link into DOMQL's repository at the release they ship with, `v1.0.0-preview.6`, in place of `main` or a relative path, so a package's copy keeps reaching the documents it was published with. The documents they link moved: [the roadmap](docs/roadmap.md) and [the catalog](docs/catalog.md) replace the features status, and the decisions, the requests and the design are `DECISIONS.md`, `REQUESTS.md` and `docs/accepted/domql-design.md`, as [D141](DECISIONS.md#d141) records.
 
 <a id="v1-0-0-preview-5"></a>
 

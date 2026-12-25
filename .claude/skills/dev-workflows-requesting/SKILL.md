@@ -5,7 +5,7 @@ description: How one project asks another for a change and takes the release tha
 
 # Requesting
 
-[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/requests.md) sets out the rules:
+[Requests](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/requests.md) sets out the rules:
 filing a request, pre-testing a candidate, release notes and taking a release. This skill says how. The project that
 asks is the consumer, and the project that makes the change is the producer.
 
@@ -55,7 +55,7 @@ Before the producer releases a candidate, each known consumer that uses what it 
 - each whose use it breaks;
 - each other that uses what it changes.
 
-1. **The producer readies the candidate** once its full gate passes, the way each consumer takes its releases:
+1. **The producer readies the candidate** once its gate passes, the way each consumer takes its releases:
    - a package, packed into a local feed, a folder in its `.sandbox`:
 
      ```shell
@@ -67,6 +67,18 @@ Before the producer releases a candidate, each known consumer that uses what it 
    - a command or a rule, in a checkout of the candidate the consumers can read.
 2. **The producer tells each such consumer** the version, the feed's path, the candidate's commit or its checkout,
    the requests or breaking changes the candidate carries, and a time to answer by.
+
+   A consumer whose `dev` tip holds a check map is pre-tested by the producer's session instead, in a clone of the
+   consumer in the producer's `.sandbox`, so the round waits on no consumer's session:
+
+   ```powershell
+   $answer = Invoke-PreTest -Consumer ../consumer -Repository sample-org/product -Version 1.0.0-preview.28 -Feed .sandbox/feed/1.0.0-preview.28
+   ```
+
+   It takes the candidate's packages, and each tool `-Tool` names, the way the consumer takes releases, runs the
+   consumer's affected set of that take, and returns the answer. The session runs each changed command and reads each
+   changed rule against the clone, names to the maintainer what only the consumer's session can test, such as a GitHub
+   Action, a reusable workflow or a walk of screens no check holds, and removes the clone once the round ends.
 3. **The consumer tests the candidate the way it takes the producer's releases,** and commits none of it to its own
    line:
    - **A package,** in a snapshot worktree of its own, for that run alone:
@@ -74,12 +86,19 @@ Before the producer releases a candidate, each known consumer that uses what it 
        archive installed for npm.
      - The feed is added as a source, through a NuGet configuration file or an npm registry setting in its
        `.sandbox`.
-     - The candidate is restored into a package folder of its own, such as
-       `--packages .sandbox/packages/1.0.0-preview.28`, since the candidate carries the version its release will
-       publish, and a cached copy would stand in for the published one afterwards.
+     - The candidate is restored into a package folder of its own, since the candidate carries the version its
+       release will publish, and a cached copy would stand in for the published one afterwards. The folder is in the
+       `.sandbox` of the consumer's main working tree, one for each worktree and each build of the candidate, such as
+       `--packages <main working tree>/.sandbox/packages/<worktree>-1.0.0-preview.28-<build>`, so the snapshot
+       worktree's depth stays out of its paths. The NuGet configuration that adds the feed names that folder as its
+       `globalPackagesFolder`, so every restore that reads it takes the folder, unless the machine sets
+       `NUGET_PACKAGES`, which NuGet reads first. The consumer removes the folder once the round ends.
      - The consumer runs its fast gate and walks the screens the change touches.
+   - **A .NET tool,** installed from the feed through Dev-Workflows' `Install-CandidateTool` into a folder of its own
+     for each build, and run by the path it returns, never through the tool manifest, whose tool resolver cache can
+     run an earlier build of the same version. The consumer removes the folder once the round ends.
    - **A tip build** stands in for a packed candidate where the producer publishes
-     [tip builds](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.3/docs/versions.md#tip): its
+     [tip builds](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/versions.md#tip): its
      nightly run builds the candidate's commit, and the consumer takes that build from the producer's GitHub feed.
    - **A GitHub Action or a reusable workflow,** in a commit on a branch of its own, with the candidate's commit
      pinned in place of the release's:

@@ -156,8 +156,69 @@ const ownAnchorsOf = file => {
     return ownAnchors.get(file);
 };
 
-/** What is wrong with a link from a document to another of DOMQL's, or undefined where nothing is: a file that is not there, or an anchor its Markdown doesn't give. */
+/** A link into DOMQL's own repository by its address, its owner and name in any case, as GitHub reads them: the ref, the path in it, a file's or a folder's, and the anchor in that file, if one is given. A query, such as an image's `?raw=true`, is left out. */
+const OWN_ADDRESS = /^https:\/\/github\.com\/FormaUI\/DOMQL\/(?:blob|tree|raw)\/([^/#?]+)\/?([^#?]*)(?:\?[^#]*)?(?:#(.+))?$/i;
+
+/** The release being made, by the version the npm package declares: a document that ships links into DOMQL at its tag. */
+const RELEASE = `v${JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version}`;
+
+/** Whether the release's tag is cut: a link at a tag that is reaches the documents as its history holds them, and one at the tag of the release being made, before it's cut, as this commit holds them. */
+const RELEASED = (() => {
+    try {
+        execFileSync('git', ['-C', root, 'rev-parse', '--verify', '--quiet', `refs/tags/${RELEASE}^{commit}`], { stdio: 'ignore' });
+
+        return true;
+    } catch {
+        return false;
+    }
+})();
+
+/** The commits of DOMQL's own that a record of the past links to, each with what it holds; every other link into DOMQL by its address names the release being made. */
+const RECORDED_OWN = new Map([['ddf3eaac661c0443347243763b2bc2018da87129', 'the features status, before the roadmap and the catalog replaced it']]);
+
+/** The text of one of DOMQL's documents as a ref holds it, read from DOMQL's history, or undefined where the ref holds none; a tag and a commit never change, so each is read once for the run. */
+const ownTexts = new Map();
+const ownTextAt = (ref, path) => {
+    const key = `${ref}:${path}`;
+
+    if (!ownTexts.has(key)) {
+        try {
+            ownTexts.set(key, execFileSync('git', ['-C', root, 'cat-file', '-p', key], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }));
+        } catch {
+            ownTexts.set(key, undefined);
+        }
+    }
+
+    return ownTexts.get(key);
+};
+
+/** What is wrong with a link into DOMQL by its address, or undefined where nothing is: a ref other than the release being made or a recorded commit, a file the ref doesn't hold, or an anchor its Markdown doesn't give. */
+const ownAddressProblemOf = (ref, path, anchor) => {
+    if (ref !== RELEASE && !RECORDED_OWN.has(ref)) {
+        return `names ${ref}, where a link into DOMQL by its address names the release being made, ${RELEASE}, or a commit a record of the past names`;
+    }
+
+    if (ref === RELEASE && !RELEASED) {
+        return ownProblemOf('.', anchor === undefined ? path : `${path}#${anchor}`);
+    }
+
+    const text = ownTextAt(ref, path);
+
+    if (text === undefined) {
+        return `names ${path}, which DOMQL's ${ref} does not hold`;
+    }
+
+    return anchor !== undefined && extname(path) === '.md' && !anchorsOf(text).has(decodeURIComponent(anchor)) ? `names #${anchor}, which ${path} at ${ref} does not give` : undefined;
+};
+
+/** What is wrong with a link from a document to another of DOMQL's, or undefined where nothing is: a file that is not there, or an anchor its Markdown doesn't give. A link by its address is checked at the ref it names. */
 const ownProblemOf = (file, target) => {
+    const address = target.match(OWN_ADDRESS);
+
+    if (address !== null) {
+        return ownAddressProblemOf(...address.slice(1));
+    }
+
     const [path, anchor] = decodeURIComponent(target).split('#');
     const linked = path === '' ? resolve(root, file) : resolve(root, dirname(file), path);
 
@@ -184,26 +245,32 @@ const nexoProblemsOf = file => {
     return reportOf(file, found, ([, ref, path, anchor]) => nexoProblemOf(ref, path, anchor));
 };
 
-/** What is wrong with each link a Markdown document gives to another of DOMQL's, inline or as a reference's definition, outside its code. */
-const ownProblemsOf = file => {
-    const found = proseOf(textOf(file)).flatMap(({ line, number }) =>
+/** Each link a Markdown document gives to another of DOMQL's, by its address or relatively, inline or as a reference's definition, outside its code, with the number of the line that gives it. */
+const ownLinksOf = file =>
+    proseOf(textOf(file)).flatMap(({ line, number }) =>
         [...line.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)|^\[[^\]]+\]:\s*(\S+)/g)]
             .map(([, inline, reference]) => inline ?? reference)
-            .filter(target => !/^[a-z]+:/i.test(target))
+            .filter(target => OWN_ADDRESS.test(target) || !/^[a-z]+:/i.test(target))
             .map(link => ({ number, link })),
     );
 
-    return reportOf(file, found, target => ownProblemOf(file, target));
-};
+/** What is wrong with each link a Markdown document gives to another of DOMQL's. */
+const ownProblemsOf = file => reportOf(file, ownLinksOf(file), target => ownProblemOf(file, target));
+
+/** The documents the packages ship, read where they're installed: each links into DOMQL by its address, at the release being made, and relatively only to an anchor of its own. */
+const SHIPPED = ['README.md', join('nuget', 'README.md')];
 
 /** A link into Dev-Workflows' documents, by the tag of the release it names. */
 const DEV_WORKFLOWS_ADDRESS = /https:\/\/github\.com\/AlonSoft-net\/Dev-Workflows\/blob\/([^/]+)\//g;
+
+/** A path into the checkout of a Dev-Workflows release the tooling installs, as a command runs from it, by the release's tag. */
+const DEV_WORKFLOWS_CHECKOUT = /~\/\.dev-workflows\/(v[^/\s]+)\//g;
 
 /** An action of Dev-Workflows' a workflow calls, by the commit it pins and the release its comment names. */
 const DEV_WORKFLOWS_ACTION = /uses: AlonSoft-net\/Dev-Workflows\/\S+@(\S+) # (\S+)/g;
 
 /** The decisions and the changelog, whose links into Dev-Workflows move with each take where a link's sentence states what holds now, and keep their release where it tells what happened or belongs to a superseded decision, as Dev-Workflows' taking a release sets out; the take's review holds them, since no check can tell the cases apart. */
-const RECORDS = new Set(['CHANGELOG.md', join('docs', 'decisions.md')]);
+const RECORDS = new Set(['CHANGELOG.md', 'DECISIONS.md']);
 
 /** The commit a Dev-Workflows release's tag names, read from the history of a checkout at that release: the one `DEV_WORKFLOWS_SOURCE` names, or the one the tooling installs, `~/.dev-workflows/<tag>`. */
 const devWorkflowsCommitOf = tag => {
@@ -232,12 +299,21 @@ describe('the links of DOMQL\'s documents', () => {
         expect(linking.flatMap(nexoProblemsOf)).toEqual([]);
     });
 
-    it('reach each document and anchor of DOMQL\'s they name', () => {
+    it('reach each document and anchor of DOMQL\'s they name, as this commit holds them, at the release being made as its tag holds them once it is cut, or as a commit a record of the past names holds them', () => {
         expect(files.filter(file => extname(file) === '.md').flatMap(ownProblemsOf)).toEqual([]);
     });
 
-    it('name one release of Dev-Workflows, the one DOMQL follows, outside the decisions and the changelog: a document by its tag, and a workflow by the commit its tag names, with the tag beside it', () => {
-        const tags = files.filter(file => !RECORDS.has(file)).flatMap(file => [...textOf(file).matchAll(DEV_WORKFLOWS_ADDRESS)].map(([, tag]) => tag));
+    it('link into DOMQL from a document that ships by its address, at the release being made, the version package.json declares, and relatively only to an anchor of its own', () => {
+        SHIPPED.forEach(file => {
+            const links = ownLinksOf(file);
+
+            expect(links.filter(({ link }) => OWN_ADDRESS.test(link)).length).toBeGreaterThan(0);
+            expect(links.filter(({ link }) => !link.startsWith('#') && link.match(OWN_ADDRESS)?.[1] !== RELEASE).map(({ link, number }) => `${file.replaceAll('\\', '/')}:${number}: ${link}`)).toEqual([]);
+        });
+    });
+
+    it('name one release of Dev-Workflows, the one DOMQL follows, outside the decisions and the changelog: a document by its tag, a command by its checkout, and a workflow by the commit its tag names, with the tag beside it', () => {
+        const tags = files.filter(file => !RECORDS.has(file)).flatMap(file => [...textOf(file).matchAll(DEV_WORKFLOWS_ADDRESS), ...textOf(file).matchAll(DEV_WORKFLOWS_CHECKOUT)].map(([, tag]) => tag));
         const actions = readdirSync(resolve(root, '.github/workflows')).flatMap(name => [...textOf(join('.github/workflows', name)).matchAll(DEV_WORKFLOWS_ACTION)].map(([, commit, tag]) => ({ commit, tag })));
         const [tag] = tags;
 
