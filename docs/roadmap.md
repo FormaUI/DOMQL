@@ -23,6 +23,7 @@ DOMQL `1.0.0-preview.5`, on its specification `1.0.0-preview.3` and Nexo's langu
 | 12 | A Linux tier on the development machine | — | ~1–3 h | ☐ Later |
 | 13 | The runs' budgets | — | ~1–3 h | ☐ Later |
 | 14 | Deadlines that guard a stall alone | — | ~1–2 h | ☐ Later |
+| 15 | Dev-Workflows `1.0.0-rc.7` | — | ~1–3 h | ☐ Later · Blocked |
 
 ## Needs a decision
 
@@ -57,6 +58,13 @@ Each gate's disk and memory is measured on CI's runner and stated in [contributi
 ### 14. Deadlines that guard a stall alone
 
 The unit tests' deadlines decide whether a test was fast enough, which [determinism](https://github.com/AlonSoft-net/Dev-Workflows/blob/v1.0.0-rc.6/docs/verification.md#determinism) counts as a bug: vitest's 5 s for a test and 10 s for a hook, and the 30 s the TypeScript caller's test sets. On a loaded machine the gate failed by them alone, in the files [the backlog](https://github.com/FormaUI/DOMQL/blob/ddf3eaac661c0443347243763b2bc2018da87129/docs/features-status.md#backlog) names, which pass alone. Each deadline is set well past the slowest run that finishes, proven by a stall planted and caught.
+
+### 15. Dev-Workflows `1.0.0-rc.7`
+
+DOMQL takes `1.0.0-rc.7` once it's released, on a branch of its own, so `Measure-WorkTime` measures it, as [R2](../REQUESTS.md#r2) records.
+
+- **Link checks:** `tests/DocumentLinks.test.js` drops its own link checks, which the tooling's take over, as [R3](../REQUESTS.md#r3) records. Nexo's checkout is given at the tag the lock installs.
+- **Per-package versions:** both packages keep one version, carried in their files, superseding [D139](../DECISIONS.md#d139) in part. `EnsureBundle` holds the bundle to the declared version, not `$(Version)`, and `build.ps1` gains a path that packs alone, without Nexo's or Dev-Workflows' checkout, taking `PACKAGE_VERSION` and `PACKAGE_PROPERTIES`.
 
 ## Outstanding work
 
