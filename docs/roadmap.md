@@ -27,7 +27,9 @@ DOMQL `1.0.0-preview.5`, on its specification `1.0.0-preview.3` and Nexo's langu
 
 ## Needs a decision
 
-None.
+| Question | Recommendation | What it affects |
+| --- | --- | --- |
+| Who decided the entries before D136, whose status lines name no one, now that the record form names who decided each entry | The maintainer where the entry's kind says the owner approved or directed it, and a session otherwise, since the kind is where those entries mark the owner's word | [Dev-Workflows `1.0.0-rc.7`](#15-dev-workflows-100-rc7) |
 
 ## The work
 
@@ -61,10 +63,11 @@ The unit tests' deadlines decide whether a test was fast enough, which [determin
 
 ### 15. Dev-Workflows `1.0.0-rc.7`
 
-DOMQL takes `1.0.0-rc.7` once it's released, on a branch of its own, so `Measure-WorkTime` measures it, as [R2](../REQUESTS.md#r2) records.
+DOMQL takes `1.0.0-rc.7` once it's released, on its own branch, so `Measure-WorkTime` measures it, as [R2](../REQUESTS.md#r2) records.
 
-- **Link checks:** `tests/DocumentLinks.test.js` drops its own link checks, which the tooling's take over, as [R3](../REQUESTS.md#r3) records. Nexo's checkout is given at the tag the lock installs.
-- **Per-package versions:** both packages keep one version, carried in their files, superseding [D139](../DECISIONS.md#d139) in part. `EnsureBundle` holds the bundle to the declared version, not `$(Version)`, and `build.ps1` gains a path that packs alone, without Nexo's or Dev-Workflows' checkout, taking `PACKAGE_VERSION` and `PACKAGE_PROPERTIES`.
+- **Link checks:** `tests/DocumentLinks.test.js` drops the link checks the tooling's take over, as [R3](../REQUESTS.md#r3) records. Nexo's checkout is given at the tag the lock installs.
+- **Per-package versions:** both packages keep one version, carried in their files, superseding [D139](../DECISIONS.md#d139) in part. `EnsureBundle` checks the declared version, not `$(Version)`, and `build.ps1` gains a pack-only path, without Nexo's or Dev-Workflows' checkout, taking `PACKAGE_VERSION` and `PACKAGE_PROPERTIES`.
+- **Record form:** `Convert-RecordForm` brings the five root records to the template form, in a commit before the take's.
 
 ## Outstanding work
 
